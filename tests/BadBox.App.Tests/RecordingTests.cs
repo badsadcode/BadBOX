@@ -34,6 +34,7 @@ public class RecordingTests
         foreach (var row in h.ViewModel.Channels)
             row.Muted = true; // quieter test; muting doesn't stop recording
         h.ViewModel.SelectCell(h.Cell(1, 0));
+        h.ViewModel.CountIn = false; // these tests time from the first tick; count-in has its own tests
         h.ViewModel.History.Clear();
         return h;
     }
@@ -206,5 +207,97 @@ public class RecordingTests
         h.ViewModel.SelectedMidiDevice = BadBox.App.ViewModels.MainViewModel.NoMidiDevice;
 
         Assert.Null(midi.OpenDevice);
+    }
+}
+
+public class CountInAndMetronomeTests
+{
+    private static Harness Setup(double latency = 0)
+    {
+        var h = new Harness(latencySeconds: latency);
+        h.ViewModel.Tempo = 120;          // one bar = 2 s = 384 ticks; one tick = 229.6875 samples
+        h.ViewModel.SetLoop(0, 1);
+        foreach (var row in h.ViewModel.Channels)
+            row.Muted = true;
+        h.ViewModel.SelectCell(h.Cell(1, 0));
+        h.ViewModel.History.Clear();
+        return h;
+    }
+
+    private static void PlayTicks(Harness h, double ticks) => h.Output.PullPeak((int)(ticks * 229.6875));
+    private static Note[] Harmony(Harness h, int bar) => h.ViewModel.Song.Channels[1].PatternAt(bar)?.Notes.ToArray() ?? [];
+
+    [AvaloniaFact]
+    public void Recording_starts_after_one_bar_of_count_in()
+    {
+        var h = Setup();
+        h.ViewModel.IsRecording = true;
+        h.ViewModel.TogglePlayCommand.Execute(null);
+        Assert.Contains("Count-in", h.ViewModel.StatusText);
+
+        PlayTicks(h, 384);                         // the count-in bar
+        PlayTicks(h, 96);                          // then beat 2 of the song
+        h.ViewModel.KeyboardNoteDown(1, 0);
+        PlayTicks(h, 48);
+        h.ViewModel.KeyboardNoteUp(1);
+
+        Assert.Equal([new Note(48, 96, 48)], Harmony(h, 0));
+    }
+
+    [AvaloniaFact]
+    public void A_note_played_during_the_count_in_lands_on_the_first_beat()
+    {
+        var h = Setup();
+        h.ViewModel.IsRecording = true;
+        h.ViewModel.TogglePlayCommand.Execute(null);
+
+        PlayTicks(h, 380);                         // just before the song starts: an eager pickup
+        h.ViewModel.KeyboardNoteDown(1, 0);
+        PlayTicks(h, 48);
+        h.ViewModel.KeyboardNoteUp(1);
+
+        Assert.Equal(0, Assert.Single(Harmony(h, 0)).Start);
+    }
+
+    [AvaloniaFact]
+    public void A_note_right_at_the_start_never_wraps_to_the_end_of_the_loop()
+    {
+        var h = Setup(latency: 0.1);               // 19 ticks of speaker lag
+        h.ViewModel.CountIn = false;
+        h.ViewModel.IsRecording = true;
+        h.ViewModel.TogglePlayCommand.Execute(null);
+
+        PlayTicks(h, 5);                           // pressed before the first beat even reached the speakers
+        h.ViewModel.KeyboardNoteDown(1, 0);
+        PlayTicks(h, 48);
+        h.ViewModel.KeyboardNoteUp(1);
+
+        Assert.Equal(0, Assert.Single(Harmony(h, 0)).Start); // not near tick 760 (the loop's end)
+        Assert.Empty(Harmony(h, 1));
+    }
+
+    [AvaloniaFact]
+    public void Plain_playback_has_no_count_in()
+    {
+        var h = Setup();
+        h.ViewModel.TogglePlayCommand.Execute(null); // not recording
+
+        PlayTicks(h, 10);
+
+        Assert.False(h.ViewModel.Song.Channels.Count == 0);
+        Assert.Contains("Click a box", h.ViewModel.StatusText); // no count-in message
+    }
+
+    [AvaloniaFact]
+    public void The_metronome_clicks_while_playing_and_can_be_switched_off()
+    {
+        var h = Setup();                          // every channel muted: only clicks can make sound
+        h.ViewModel.Metronome = true;
+        h.ViewModel.TogglePlayCommand.Execute(null);
+        Assert.True(h.Output.PullPeak(4000) > 0.05f);
+
+        h.ViewModel.Metronome = false;
+        PlayTicks(h, 120);                         // let the last click ring out
+        Assert.Equal(0f, h.Output.PullPeak(44100));
     }
 }

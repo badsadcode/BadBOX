@@ -10,8 +10,11 @@ namespace BadBox.App.ViewModels;
 /// <summary>What the Hum window needs from the main window: playing the song along with the microphone.</summary>
 public interface IHumHost
 {
-    /// <summary>Starts the song from its loop start (for humming along). Returns the song tick it starts at.</summary>
-    int StartSongForHumming();
+    /// <summary>
+    /// Starts the song from its loop start (for humming along), after a count-in if that's switched on.
+    /// Returns the song tick it starts at and how long the count-in lasts.
+    /// </summary>
+    (int StartTick, double CountInSeconds) StartSongForHumming();
     void StopSong();
 
     /// <summary>How far the speakers lag the engine (hummed notes are shifted back by this).</summary>
@@ -103,15 +106,19 @@ public sealed partial class HumViewModel : ObservableObject
         _songPlaying = PlaySongWhileHumming && _host is not null;
         if (_songPlaying)
         {
-            StartTick = _host!.StartSongForHumming();
-            TimeShiftSeconds = _host.OutputLatencySeconds + MicrophoneLatencySeconds;
+            var (start, countIn) = _host!.StartSongForHumming();
+            StartTick = start;
+            // The recording starts before the count-in; the song (and the humming) after it, heard late by the latency.
+            TimeShiftSeconds = countIn + _host.OutputLatencySeconds + MicrophoneLatencySeconds;
         }
         else
         {
             StartTick = _cursorTick;
             TimeShiftSeconds = 0;
         }
-        Status = _songPlaying ? "Recording: hum along with the song. Press Stop when done." : "Recording: hum now. Press Stop when done.";
+        Status = !_songPlaying ? "Recording: hum now. Press Stop when done."
+            : TimeShiftSeconds > 0.5 ? "Count-in… then hum along with the song. Press Stop when done."
+            : "Recording: hum along with the song. Press Stop when done.";
         _meterTimer.Start();
     }
 

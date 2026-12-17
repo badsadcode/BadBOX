@@ -188,6 +188,7 @@ public class HumMicrophoneTests
             },
         };
         var h = new Harness(dialogs, microphone: microphone, latencySeconds: 0.1);
+        h.ViewModel.CountIn = false;
         h.ViewModel.Tempo = 120;
         h.ViewModel.SetLoop(2, 3);               // the song (and the humming) starts at bar 3
         h.ViewModel.SelectCell(h.Cell(1, 2));    // Harmony bar 3: empty
@@ -254,5 +255,34 @@ public class HumMicrophoneTests
         Assert.False(microphone.IsRecording);
         Assert.False(h.ViewModel.IsPlaying);
         Assert.False(h.ViewModel.History.CanUndo);
+    }
+}
+
+public class HumCountInTests
+{
+    [AvaloniaFact]
+    public async Task Humming_along_after_a_count_in_still_lands_on_the_beat()
+    {
+        // At 120 BPM the count-in bar lasts 2 s; with 100 ms speaker lag + 20 ms mic, beat 2 of the song is at 2.62 s.
+        var microphone = new FakeMicrophone(HumTests.Sing(0, (60, 2.62, 0.25)));
+        var dialogs = new FakeDialogs
+        {
+            HumWindow = async hum =>
+            {
+                hum.StartRecording();
+                Assert.Contains("Count-in", hum.Status);
+                await hum.StopRecordingAsync();
+                return true;
+            },
+        };
+        var h = new Harness(dialogs, microphone: microphone, latencySeconds: 0.1);
+        h.ViewModel.Tempo = 120;
+        h.ViewModel.SetLoop(2, 3);
+        h.ViewModel.SelectCell(h.Cell(1, 2));
+        Assert.True(h.ViewModel.CountIn); // on by default
+
+        await h.ViewModel.HumToNotesCommand.ExecuteAsync(null);
+
+        Assert.Equal([(60, 96)], h.ViewModel.Song.Channels[1].PatternAt(2)!.Notes.Select(n => (n.Pitch, n.Start)));
     }
 }

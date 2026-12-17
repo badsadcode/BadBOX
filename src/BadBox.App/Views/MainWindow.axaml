@@ -153,6 +153,10 @@
                         Margin="0,0,8,0" ToolTip.Tip="Record (Ctrl+R): while the song plays, notes you play are written into the selected channel">
             <Ellipse Width="12" Height="12" />
           </ToggleButton>
+          <ToggleButton IsChecked="{Binding Metronome}" Padding="8,4" FontSize="12" Margin="0,0,8,0"
+                        ToolTip.Tip="Metronome: a click on every beat while playing (never in exports)">
+            <TextBlock Text="Click" />
+          </ToggleButton>
           <TextBlock Classes="label" Text="BPM" />
           <NumericUpDown Value="{Binding Tempo}" Minimum="20" Maximum="999" Increment="1"
                          FormatString="0" Width="118" />
@@ -391,6 +395,8 @@
                           Width="170" Margin="10,0,0,0" ToolTip.Tip="Play (and record) with a MIDI keyboard" />
                 <ToggleButton IsChecked="{Binding Quantize}" Content="Quantize" Padding="10,4" FontSize="12"
                               ToolTip.Tip="Recorded notes snap to the grid" />
+                <ToggleButton IsChecked="{Binding CountIn}" Content="Count-in" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="One bar of clicks before recording or humming along starts" />
               </StackPanel>
               <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"

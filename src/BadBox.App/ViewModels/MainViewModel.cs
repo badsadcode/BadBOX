@@ -739,12 +739,15 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     private readonly BadBox.Audio.Transcription.IMicrophone? _microphone;
 
-    int IHumHost.StartSongForHumming()
+    (int StartTick, double CountInSeconds) IHumHost.StartSongForHumming()
     {
         if (IsPlaying)
             TogglePlay();
-        TogglePlay(); // starts at the loop start
-        return Song.LoopStart * Song.TicksPerBar;
+        int countInBars = CountIn ? 1 : 0;
+        _engine.Play(Song, countInBars); // from the loop start, after the count-in
+        _playheadTimer.Start();
+        IsPlaying = true;
+        return (Song.LoopStart * Song.TicksPerBar, countInBars * Song.TicksPerBar * Song.SecondsPerTick);
     }
 
     void IHumHost.StopSong()
@@ -810,6 +813,14 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     [RelayCommand] private void ToggleRecord() => IsRecording = !IsRecording;
 
+    /// <summary>Metronome: a click on every beat while playing (never in exports).</summary>
+    [ObservableProperty] public partial bool Metronome { get; set; }
+
+    partial void OnMetronomeChanged(bool value) => _engine.Metronome = value;
+
+    /// <summary>One bar of clicks before recording (and humming along) starts, so you can come in on the first note.</summary>
+    [ObservableProperty] public partial bool CountIn { get; set; } = true;
+
     partial void OnIsRecordingChanged(bool value)
     {
         if (value)
@@ -830,10 +841,13 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     private int HeardTick()
     {
         int tick = _engine.CurrentTick;
-        if (tick < 0)
-            return Song.LoopStart * Song.TicksPerBar;
         int loopStart = Song.LoopStart * Song.TicksPerBar, loopEnd = Song.LoopEnd * Song.TicksPerBar;
-        tick -= (int)Math.Round(_engine.LatencySeconds / Song.SecondsPerTick);
+        int latencyTicks = (int)Math.Round(_engine.LatencySeconds / Song.SecondsPerTick);
+        // During the count-in, or so early in the first pass that the song hasn't reached the speakers yet:
+        // the note belongs at the start (not wrapped round to the loop's end).
+        if (tick < 0 || _engine.IsCountingIn || _engine.TicksPlayed <= latencyTicks)
+            return loopStart;
+        tick -= latencyTicks;
         if (tick < loopStart)
             tick += loopEnd - loopStart;
         return Math.Clamp(tick, loopStart, loopEnd - 1);
@@ -1137,7 +1151,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         else
         {
             _takeId++; // each run of the song is its own take (its own undo step)
-            _engine.Play(Song);
+            _engine.Play(Song, countInBars: IsRecording && CountIn ? 1 : 0);
+            if (IsRecording && CountIn)
+                StatusText = "Count-in… recording starts on the next bar.";
             _playheadTimer.Start();
             IsPlaying = true;
         }

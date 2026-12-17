@@ -25,13 +25,33 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     /// <summary>Ticks per bar of the song as the audio thread currently has it.</summary>
     public int TicksPerBar => _mixer.Sequencer?.TicksPerBar ?? 1;
 
-    /// <summary>Starts the song at the beginning of its loop region.</summary>
-    public void Play(Song song)
+    /// <summary>Starts the song at the beginning of its loop region, optionally after a count-in.</summary>
+    public void Play(Song song, int countInBars = 0)
     {
         _mixer.MasterVolume = (float)song.MasterVolume;
-        _mixer.Sequencer = new Sequencer(SongSnapshot.From(song), output.SampleRate);
+        _mixer.Sequencer = new Sequencer(SongSnapshot.From(song), output.SampleRate, countInBars: countInBars) { Metronome = _metronome };
         EnsureRunning();
     }
+
+    private bool _metronome;
+
+    /// <summary>Clicks on every beat while playing.</summary>
+    public bool Metronome
+    {
+        get => _metronome;
+        set
+        {
+            _metronome = value;
+            if (_mixer.Sequencer is { } sequencer)
+                sequencer.Metronome = value;
+        }
+    }
+
+    /// <summary>True while the count-in is clicking, before the song itself starts.</summary>
+    public bool IsCountingIn => _mixer.Sequencer?.IsCountingIn ?? false;
+
+    /// <summary>Song ticks played since Play (not counting the count-in).</summary>
+    public long TicksPlayed => _mixer.Sequencer?.TicksPlayed ?? 0;
 
     public void Stop() => _mixer.Sequencer = null;
 

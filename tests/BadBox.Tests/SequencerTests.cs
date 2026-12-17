@@ -137,3 +137,70 @@ public class SequencerTests
         Assert.Null(audioError);
     }
 }
+
+public class MetronomeTests
+{
+    private const int Rate = 44100;
+
+    /// <summary>A song with nothing audible: only the metronome can make sound.</summary>
+    private static SongSnapshot Silent()
+    {
+        var song = DemoSong.Create();
+        song.Tempo = 120;
+        foreach (var channel in song.Channels)
+            channel.Muted = true;
+        return SongSnapshot.From(song);
+    }
+
+    private static float[] Left(Sequencer sequencer, double seconds)
+    {
+        var stereo = new float[(int)(seconds * Rate) * 2];
+        for (int at = 0; at < stereo.Length; at += 512)
+            sequencer.Read(stereo.AsSpan(at, Math.Min(512, stereo.Length - at)));
+        return AudioTests.Left(stereo);
+    }
+
+    [Fact]
+    public void Clicks_land_on_every_beat_with_a_higher_one_on_the_downbeat()
+    {
+        var left = Left(new Sequencer(Silent(), Rate) { Metronome = true }, 2.0); // one bar at 120 BPM
+
+        for (int beat = 0; beat < 4; beat++)
+        {
+            int at = (int)(beat * 0.5 * Rate);
+            Assert.True(AudioTests.Peak(left.AsSpan(at, Rate / 50)) > 0.05f, $"no click on beat {beat + 1}");
+            Assert.True(AudioTests.Peak(left.AsSpan(at + Rate / 10, Rate / 4)) < 0.001f, $"click on beat {beat + 1} rings too long");
+        }
+        // The downbeat click is pitched higher: more zero crossings in its first 20 ms.
+        int Crossings(int at) => Enumerable.Range(at + 1, Rate / 50).Count(i => left[i - 1] < 0 && left[i] >= 0);
+        Assert.True(Crossings(0) > 1.5 * Crossings(Rate / 2));
+    }
+
+    [Fact]
+    public void Count_in_clicks_a_bar_before_the_song_starts()
+    {
+        var song = DemoSong.Create();
+        song.Tempo = 120;
+        var sequencer = new Sequencer(SongSnapshot.From(song), Rate, countInBars: 1);
+        var block = new float[1024];
+
+        sequencer.Read(block);
+        Assert.True(sequencer.IsCountingIn);
+        Assert.Equal(-1, sequencer.CurrentTick);          // the playhead waits
+
+        var left = Left(sequencer, 2.5);
+        Assert.False(sequencer.IsCountingIn);
+        Assert.True(sequencer.CurrentTick > 0);
+        // During the count-in only clicks: silence between them; the song itself starts at 2 s.
+        Assert.True(AudioTests.Peak(left.AsSpan((int)(0.2 * Rate), Rate / 5)) < 0.001f);
+        Assert.True(AudioTests.Peak(left.AsSpan((int)(2.05 * Rate), Rate / 10)) > 0.05f);
+    }
+
+    [Fact]
+    public void Off_by_default_so_exports_never_contain_clicks()
+    {
+        var left = Left(new Sequencer(Silent(), Rate), 2.0);
+
+        Assert.Equal(0f, AudioTests.Peak(left));
+    }
+}
