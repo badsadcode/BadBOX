@@ -189,6 +189,9 @@ public partial class MainWindow : Window
         menu.Items.Clear();
         if (ViewModel is not { } vm)
             return;
+        menu.Items.Add(new MenuItem { Header = "Import MIDI file…", Command = vm.ImportMidiCommand,
+            Icon = new Controls.Icon { Kind = "open" } });
+        menu.Items.Add(new Separator());
         var paths = vm.RecentFilePaths;
         if (paths.Count == 0)
         {

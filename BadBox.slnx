@@ -4,6 +4,7 @@
     <Project Path="src/BadBox.Audio.OpenAL/BadBox.Audio.OpenAL.csproj" />
     <Project Path="src/BadBox.Audio/BadBox.Audio.csproj" />
     <Project Path="src/BadBox.Core/BadBox.Core.csproj" />
+    <Project Path="src/BadBox.Midi/BadBox.Midi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BadBox.App.Tests/BadBox.App.Tests.csproj" />

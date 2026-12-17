@@ -44,7 +44,7 @@ foreach (var theme in app.Themes.All)
 // The export dialog, set to stems.
 {
     app.Themes.Apply(app.Themes.All[0]);
-    var dialog = new ExportDialog(new BadBox.App.Services.ExportOptions(BadBox.Audio.WavFormat.Pcm24, 48000, true));
+    var dialog = new ExportDialog(new BadBox.App.Services.ExportOptions(BadBox.Audio.WavFormat.Pcm24, 48000, BadBox.App.Services.ExportKind.Stems));
     dialog.Show();
     Dispatcher.UIThread.RunJobs();
     AvaloniaHeadlessPlatform.ForceRenderTimerTick();

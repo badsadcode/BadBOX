@@ -8,13 +8,14 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
 {
     private static readonly FilePickerFileType SongType = new("BadBox song") { Patterns = ["*" + SongSerializer.FileExtension] };
     private static readonly FilePickerFileType WavType = new("WAV audio") { Patterns = ["*.wav"] };
+    private static readonly FilePickerFileType MidiType = new("MIDI file") { Patterns = ["*.mid", "*.midi"] };
     private static readonly FilePickerFileType InstrumentType = new("BadBox instrument") { Patterns = ["*" + PresetStore.FileExtension] };
 
     public async Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null)
     {
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = kind == FileKind.Instrument ? "Load instrument" : "Open song",
+            Title = kind switch { FileKind.Instrument => "Load instrument", FileKind.Midi => "Import MIDI file", _ => "Open song" },
             AllowMultiple = false,
             FileTypeFilter = [TypeFor(kind)],
             SuggestedStartLocation = await FolderAsync(startFolder),
@@ -27,7 +28,10 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         var type = TypeFor(kind);
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = kind switch { FileKind.Wav => "Export WAV", FileKind.Instrument => "Save preset", _ => "Save song" },
+            Title = kind switch
+            {
+                FileKind.Wav => "Export WAV", FileKind.Midi => "Export MIDI", FileKind.Instrument => "Save preset", _ => "Save song",
+            },
             SuggestedStartLocation = await FolderAsync(startFolder),
             SuggestedFileName = suggestedName,
             DefaultExtension = type.Patterns![0].TrimStart('*'),
@@ -122,6 +126,7 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
     {
         FileKind.Wav => WavType,
         FileKind.Instrument => InstrumentType,
+        FileKind.Midi => MidiType,
         _ => SongType,
     };
 

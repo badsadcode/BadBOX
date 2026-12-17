@@ -46,7 +46,8 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   the first time; **Save as** (Ctrl+Shift+S, or the arrow next to Save) picks a new file. The arrow next to
   **Open** lists recent songs.
 - **Export** (Ctrl+E): the whole song or stems (one WAV per channel), as 16-bit, 24-bit or 32-bit float,
-  at 44.1 to 96 kHz.
+  at 44.1 to 96 kHz, or a **MIDI file** (notes only) for other music software. **Import MIDI** is in the
+  menu next to Open: each part becomes a channel, repeated bars share patterns.
 - **Autosave**: unsaved work is copied every 30 seconds to BadBox's own app-data folder (never over your
   files; the status bar shows "Autosaved 14:32"). If BadBox closes unexpectedly, the next start offers it
   back. Closing normally removes the copy.
@@ -63,6 +64,7 @@ See [ROADMAP.md](ROADMAP.md) for where this is going.
 | `src/BadBox.Core` | Song model (song → channels → patterns → notes), instruments and presets, the `.badbox` JSON format | nothing |
 | `src/BadBox.Audio` | The synthesizer: oscillators, FM, filter, envelopes, effects, sequencer, WAV export. Pure C#, no platform code | Core |
 | `src/BadBox.Audio.OpenAL` | Real-time playback through OpenAL Soft (bundled for Win/Linux/macOS) | Audio |
+| `src/BadBox.Midi` | MIDI file import/export (DryWetMIDI) | Core |
 | `src/BadBox.App` | The Avalonia UI (MVVM with CommunityToolkit.Mvvm) | all of the above |
 | `tests/BadBox.Tests` | Unit tests, including checks that rendered audio has the right pitch | Core, Audio |
 | `tests/BadBox.App.Tests` | UI tests: drive the real window headlessly with simulated mouse and keyboard | App |

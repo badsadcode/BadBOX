@@ -62,7 +62,7 @@ filter cuts the right frequencies, not that it sounds good.
 ## Phase 4: Input and output
 
 - [ ] MIDI keyboard input and recording
-- [ ] MIDI file import and export
+- [x] MIDI file import and export (Export → "MIDI file"; arrow next to Open → "Import MIDI file…")
 - [x] WAV export options: 16-bit (dithered), 24-bit, 32-bit float; 44.1–96 kHz; stems (one file per channel,
       equal length, skip the limiter so they sum exactly to the mix)
 - [x] Autosave (every 30 s, to app data, never over your files) and crash recovery at the next start

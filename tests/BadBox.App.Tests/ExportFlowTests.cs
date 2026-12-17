@@ -15,7 +15,7 @@ public class ExportFlowTests
     [AvaloniaFact]
     public async Task Exporting_the_mix_uses_the_chosen_format_and_rate()
     {
-        var dialogs = new FakeDialogs { ExportAnswer = new ExportOptions(WavFormat.Pcm24, 48000, Stems: false) };
+        var dialogs = new FakeDialogs { ExportAnswer = new ExportOptions(WavFormat.Pcm24, 48000, ExportKind.Song) };
         var h = new Harness(dialogs);
 
         await h.ViewModel.ExportWavCommand.ExecuteAsync(null);
@@ -30,7 +30,7 @@ public class ExportFlowTests
     public async Task Exporting_stems_writes_one_numbered_file_per_audible_channel()
     {
         var folder = new MemoryFolder();
-        var dialogs = new FakeDialogs { ExportAnswer = new ExportOptions(WavFormat.Float32, 44100, Stems: true), ExportFolder = folder };
+        var dialogs = new FakeDialogs { ExportAnswer = new ExportOptions(WavFormat.Float32, 44100, ExportKind.Stems), ExportFolder = folder };
         var h = new Harness(dialogs);
         h.ViewModel.Channels[1].Muted = true;     // Harmony is skipped
         h.ViewModel.Channels[0].Name = "Lead: main?";
@@ -64,10 +64,62 @@ public class ExportFlowTests
         Assert.Equal(expected, MainViewModel.SafeFileName(name));
 
     [AvaloniaFact]
+    public async Task Exporting_midi_writes_a_readable_file_with_one_track_per_channel()
+    {
+        var dialogs = new FakeDialogs { ExportAnswer = new ExportOptions(WavFormat.Pcm16, 44100, ExportKind.Midi) };
+        var h = new Harness(dialogs);
+
+        await h.ViewModel.ExportWavCommand.ExecuteAsync(null);
+
+        var back = new MemoryStream(dialogs.LastWritten!.ToArray()); // the export closed it; ToArray still works
+        var import = BadBox.Midi.MidiFiles.Import(back, "x");
+        Assert.Equal(h.ViewModel.Song.Channels.Count, import.Song.Channels.Count);
+    }
+
+    [AvaloniaFact]
     public void Export_dialog_shows_the_last_choice_and_returns_what_is_picked()
     {
-        var dialog = new ExportDialog(new ExportOptions(WavFormat.Pcm24, 96000, Stems: true));
+        var dialog = new ExportDialog(new ExportOptions(WavFormat.Pcm24, 96000, ExportKind.Stems));
 
-        Assert.Equal(new ExportOptions(WavFormat.Pcm24, 96000, true), dialog.Chosen);
+        Assert.Equal(new ExportOptions(WavFormat.Pcm24, 96000, ExportKind.Stems), dialog.Chosen);
+    }
+}
+
+public class ImportMidiTests
+{
+    /// <summary>Dialogs that hand over a MIDI file when asked to open one.</summary>
+    private sealed class MidiOpeningDialogs(byte[] midi) : IFileDialogs
+    {
+        private readonly FakeDialogs _rest = new();
+        public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) =>
+            Task.FromResult<Stream?>(kind == FileKind.Midi ? new MemoryStream(midi) : null);
+        public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) => _rest.OpenWriteAsync(kind, suggestedName, startFolder);
+        public Task<ISongFile?> PickSongToOpenAsync() => _rest.PickSongToOpenAsync();
+        public Task<ISongFile?> PickSongToSaveAsync(string suggestedName) => _rest.PickSongToSaveAsync(suggestedName);
+        public Task<ISongFile?> SongFileFromPathAsync(string path) => _rest.SongFileFromPathAsync(path);
+        public Task<bool?> AskAsync(string title, string message, string yes, string no) => _rest.AskAsync(title, message, yes, no);
+        public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => _rest.AskExportOptionsAsync(current);
+        public Task<IExportFolder?> PickExportFolderAsync() => _rest.PickExportFolderAsync();
+        public Task<SaveChoice> AskToSaveChangesAsync(string songName) => _rest.AskToSaveChangesAsync(songName);
+    }
+
+    [AvaloniaFact]
+    public async Task Importing_midi_replaces_the_song_as_unsaved_work_and_is_undoable()
+    {
+        using var midi = new MemoryStream();
+        BadBox.Midi.MidiFiles.Export(BadBox.Core.DemoSong.Create(), midi);
+        var h = new Harness(new MidiOpeningDialogs(midi.ToArray()));
+        var before = h.ViewModel.Song;
+
+        await h.ViewModel.ImportMidiCommand.ExecuteAsync(null);
+
+        Assert.NotSame(before, h.ViewModel.Song);
+        Assert.Equal(6, h.ViewModel.Song.Channels.Count);
+        Assert.True(h.ViewModel.HasUnsavedChanges);
+        Assert.Null(h.ViewModel.CurrentFile); // Save will ask where
+        Assert.Contains("Imported 6 parts", h.ViewModel.StatusText);
+
+        h.ViewModel.UndoCommand.Execute(null);
+        Assert.Same(before, h.ViewModel.Song);
     }
 }

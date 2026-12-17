@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MIDI files and MIDI devices, kept out of Core so the song model has no dependencies. -->
+  <ItemGroup>
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BadBox.Core\BadBox.Core.csproj" />
+  </ItemGroup>
+</Project>

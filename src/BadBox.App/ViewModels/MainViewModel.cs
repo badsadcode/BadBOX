@@ -1115,10 +1115,12 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         var snapshot = SongSnapshot.From(Song); // taken here, so editing during the render is safe
         try
         {
-            if (options.Stems)
-                await ExportStemsAsync(snapshot, options);
-            else
-                await ExportMixAsync(snapshot, options);
+            switch (options.Kind)
+            {
+                case ExportKind.Stems: await ExportStemsAsync(snapshot, options); break;
+                case ExportKind.Midi: await ExportMidiAsync(); break;
+                default: await ExportMixAsync(snapshot, options); break;
+            }
         }
         catch (Exception ex)
         {
@@ -1139,6 +1141,41 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             WavWriter.Write(stream, samples, options.SampleRate, 2, options.Format, dither: options.Format == WavFormat.Pcm16);
         }
         StatusText = $"Exported {samples.Length / 2.0 / options.SampleRate:0.0} s of audio.";
+    }
+
+    private async Task ExportMidiAsync()
+    {
+        if (await _dialogs!.OpenWriteAsync(FileKind.Midi, SafeFileName(Song.Name) + BadBox.Midi.MidiFiles.FileExtension) is not { } stream)
+            return;
+        await using (stream)
+        {
+            if (stream.CanSeek)
+                stream.SetLength(0);
+            BadBox.Midi.MidiFiles.Export(Song, stream);
+        }
+        StatusText = $"Exported a MIDI file with {Song.Channels.Count} tracks.";
+    }
+
+    /// <summary>Import MIDI: a new song from a .mid file's notes. Undoable like Open, and unsaved until you save it.</summary>
+    [RelayCommand]
+    private async Task ImportMidi()
+    {
+        if (_dialogs is null || !await ConfirmDiscardChangesAsync() || await _dialogs.OpenReadAsync(FileKind.Midi) is not { } stream)
+            return;
+        try
+        {
+            BadBox.Midi.MidiImport import;
+            await using (stream)
+                import = BadBox.Midi.MidiFiles.Import(stream, "Imported MIDI");
+            ReplaceSong(import.Song, "Import MIDI");
+            MarkChangedOutsideHistory(); // not saved as a BadBox song yet
+            StatusText = $"Imported {import.Song.Channels.Count} parts, {import.Song.BarCount} bars."
+                + (import.Warnings.Count > 0 ? " Note: " + string.Join(" ", import.Warnings) : "");
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not import that MIDI file: {ex.Message}";
+        }
     }
 
     private async Task ExportStemsAsync(SongSnapshot snapshot, ExportOptions options)

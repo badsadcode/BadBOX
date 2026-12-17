@@ -8,8 +8,12 @@ namespace BadBox.App.Views;
 /// <summary>Lets the user choose how to export. Closes with the chosen <see cref="ExportOptions"/>, or null if cancelled.</summary>
 public partial class ExportDialog : Window
 {
-    public static IReadOnlyList<Option<bool>> WhatOptions { get; } =
-        [new(false, "The whole song (one file)"), new(true, "Stems (one file per channel)")];
+    public static IReadOnlyList<Option<ExportKind>> WhatOptions { get; } =
+    [
+        new(ExportKind.Song, "The whole song (one WAV)"),
+        new(ExportKind.Stems, "Stems (one WAV per channel)"),
+        new(ExportKind.Midi, "MIDI file (notes only)"),
+    ];
 
     public static IReadOnlyList<Option<WavFormat>> FormatOptions { get; } =
         [new(WavFormat.Pcm16, "WAV 16-bit (CD quality)"), new(WavFormat.Pcm24, "WAV 24-bit"), new(WavFormat.Float32, "WAV 32-bit float")];
@@ -26,7 +30,7 @@ public partial class ExportDialog : Window
         What.ItemsSource = WhatOptions;
         Format.ItemsSource = FormatOptions;
         Rate.ItemsSource = RateOptions;
-        What.SelectedItem = WhatOptions.First(o => o.Value == current.Stems);
+        What.SelectedItem = WhatOptions.First(o => o.Value == current.Kind);
         Format.SelectedItem = FormatOptions.First(o => o.Value == current.Format);
         Rate.SelectedItem = RateOptions.FirstOrDefault(o => o.Value == current.SampleRate) ?? RateOptions[0];
 
@@ -40,12 +44,21 @@ public partial class ExportDialog : Window
     public ExportOptions Chosen => new(
         ((Option<WavFormat>)Format.SelectedItem!).Value,
         ((Option<int>)Rate.SelectedItem!).Value,
-        ((Option<bool>)What.SelectedItem!).Value);
+        ((Option<ExportKind>)What.SelectedItem!).Value);
 
     private void UpdateHint()
     {
         var chosen = Chosen;
-        Hint.Text = chosen.Stems
+        bool audio = chosen.Kind != ExportKind.Midi;
+        Format.IsEnabled = audio;
+        Rate.IsEnabled = audio;
+        if (!audio)
+        {
+            Hint.Text = "Notes, tempo and time signature, one track per channel, for other music software. "
+                + "Sounds stay in BadBox: the other program plays the notes with its own instruments.";
+            return;
+        }
+        Hint.Text = chosen.Kind == ExportKind.Stems
             ? "Each channel you can hear (mute and solo count) becomes its own file, all the same length, so they line up "
               + "in another program. Stems skip the master limiter, so together they add up exactly to the mix"
               + (chosen.Format == WavFormat.Float32 ? "." : "; 32-bit float keeps any peaks above full scale.")

@@ -1,6 +1,17 @@
 namespace BadBox.App.Services;
 
-public enum FileKind { Song, Wav, Instrument }
+public enum FileKind { Song, Wav, Instrument, Midi }
+
+/// <summary>What Export writes.</summary>
+public enum ExportKind
+{
+    /// <summary>The whole song mixed into one WAV.</summary>
+    Song,
+    /// <summary>One WAV per channel.</summary>
+    Stems,
+    /// <summary>A MIDI file: notes only, for other music software.</summary>
+    Midi,
+}
 
 /// <summary>
 /// A song file the user picked. Kept after Open and Save as, so Save (Ctrl+S) can write to it again
@@ -21,9 +32,9 @@ public interface ISongFile
 }
 
 /// <summary>How to export: file format, sample rate, and one mixed file or one file per channel.</summary>
-public sealed record ExportOptions(BadBox.Audio.WavFormat Format, int SampleRate, bool Stems)
+public sealed record ExportOptions(BadBox.Audio.WavFormat Format, int SampleRate, ExportKind Kind)
 {
-    public static ExportOptions Default { get; } = new(BadBox.Audio.WavFormat.Pcm16, 44100, Stems: false);
+    public static ExportOptions Default { get; } = new(BadBox.Audio.WavFormat.Pcm16, 44100, ExportKind.Song);
 }
 
 /// <summary>A folder the user picked to export stems into.</summary>

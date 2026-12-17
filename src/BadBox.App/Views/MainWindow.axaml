@@ -180,7 +180,7 @@
             <Button Command="{Binding OpenSongCommand}" CornerRadius="6,0,0,6" ToolTip.Tip="Open a song (Ctrl+O)">
               <StackPanel Classes="iconText"><controls:Icon Kind="open" /><TextBlock Text="Open" /></StackPanel>
             </Button>
-            <Button Name="RecentButton" Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Recent songs">
+            <Button Name="RecentButton" Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Recent songs, import MIDI">
               <controls:Icon Kind="chevron-down" Width="14" Height="14" />
             </Button>
           </StackPanel>
@@ -198,7 +198,7 @@
               </Button.Flyout>
             </Button>
           </StackPanel>
-          <Button Command="{Binding ExportWavCommand}" ToolTip.Tip="Export the song as a WAV file (Ctrl+E)">
+          <Button Command="{Binding ExportWavCommand}" ToolTip.Tip="Export as WAV (whole song or stems) or MIDI (Ctrl+E)">
             <StackPanel Classes="iconText"><controls:Icon Kind="export" /><TextBlock Text="Export" /></StackPanel>
           </Button>
           <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"

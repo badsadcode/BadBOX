@@ -10,7 +10,7 @@ public class IconTests
         "src", "BadBox.App", "Assets", "Icons");
 
     public static TheoryData<string> AllIcons =>
-        [.. Directory.GetFiles(IconFolder, "*.svg").Select(Path.GetFileNameWithoutExtension).Order()!];
+        [.. Directory.GetFiles(IconFolder, "*.svg").Select(f => Path.GetFileNameWithoutExtension(f)!).Order()];
 
     [AvaloniaTheory]
     [MemberData(nameof(AllIcons))]

@@ -28,5 +28,6 @@
     <ProjectReference Include="..\BadBox.Core\BadBox.Core.csproj" />
     <ProjectReference Include="..\BadBox.Audio\BadBox.Audio.csproj" />
     <ProjectReference Include="..\BadBox.Audio.OpenAL\BadBox.Audio.OpenAL.csproj" />
+    <ProjectReference Include="..\BadBox.Midi\BadBox.Midi.csproj" />
   </ItemGroup>
 </Project>
