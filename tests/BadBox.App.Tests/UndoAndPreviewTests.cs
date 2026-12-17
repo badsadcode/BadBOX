@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using BadBox.App.ViewModels;
 using BadBox.Core;
 
 namespace BadBox.App.Tests;
@@ -101,11 +102,11 @@ public class UndoAndPreviewTests
     {
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(0, 0));
-        h.ViewModel.Editor!.Waveform = Waveform.Saw;
+        h.ViewModel.Editor!.Wave = ChannelEditorViewModel.WaveOptions.First(o => o.Value == Waveform.Saw);
 
         h.ViewModel.UndoCommand.Execute(null);
 
-        Assert.Equal(Waveform.Square, h.ViewModel.Editor!.Waveform);
+        Assert.Equal(Waveform.Square, h.ViewModel.Editor!.Wave.Value);
         Assert.Equal(Waveform.Square, h.ViewModel.Song.Channels[0].Instrument.Waveform);
     }
 
@@ -145,8 +146,8 @@ public class UndoAndPreviewTests
         Assert.False(h.ViewModel.IsPlaying);
         Assert.Equal(0f, h.Output.PullPeak());
 
-        h.ViewModel.SelectCell(h.Cell(1, 0));
-        h.ViewModel.AddNote(new Note(60, 0, 1));
+        h.ViewModel.SelectCell(h.Cell(2, 0)); // the bass: fast attack, no effects
+        h.ViewModel.AddNote(new Note(60, 0, 24));
 
         Assert.True(h.Output.PullPeak() > 0.05f);
     }

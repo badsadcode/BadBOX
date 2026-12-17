@@ -25,8 +25,13 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   to delete it. Click the note names on the left to hear a pitch without adding anything.
   Drawing into an empty bar creates a new pattern automatically.
   **Grid** sets the snap, including triplets.
-- **Side panel**: the selected channel's volume and pan, and its instrument (waveform, level, detune,
-  envelope).
+- **Side panel**: the selected channel's volume and pan, and its instrument, in tabs:
+  - **Sound**: chip (classic waveforms, or draw your own) or FM (4 operators); level; unison.
+  - **Pitch**: detune, glide, vibrato, pitch sweep (kick drums, lasers).
+  - **Env**: the volume envelope. **Filter**: low/high/band-pass with resonance and its own envelope.
+  - **FX**: distortion, bitcrush, chorus, delay (synced to the tempo), reverb.
+  - **Presets…** loads one of 21 built-in instruments or your own, and saves the current one.
+  Double-click any slider to reset it.
 - **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
   what changed so you can see it.
 
@@ -37,8 +42,8 @@ See [ROADMAP.md](ROADMAP.md) for where this is going.
 
 | Project | What it does | Depends on |
 | --- | --- | --- |
-| `src/BadBox.Core` | Song model (song → channels → patterns → notes) and the `.badbox` JSON format | nothing |
-| `src/BadBox.Audio` | The synthesizer: oscillators, ADSR envelopes, sequencer, WAV export. Pure C#, no platform code | Core |
+| `src/BadBox.Core` | Song model (song → channels → patterns → notes), instruments and presets, the `.badbox` JSON format | nothing |
+| `src/BadBox.Audio` | The synthesizer: oscillators, FM, filter, envelopes, effects, sequencer, WAV export. Pure C#, no platform code | Core |
 | `src/BadBox.Audio.OpenAL` | Real-time playback through OpenAL Soft (bundled for Win/Linux/macOS) | Audio |
 | `src/BadBox.App` | The Avalonia UI (MVVM with CommunityToolkit.Mvvm) | all of the above |
 | `tests/BadBox.Tests` | Unit tests, including checks that rendered audio has the right pitch | Core, Audio |
@@ -46,9 +51,10 @@ See [ROADMAP.md](ROADMAP.md) for where this is going.
 | `tools/BadBox.Screenshots` | Renders the UI without a screen and saves PNGs, one per theme | App |
 
 How sound gets made: `Sequencer` walks the song tick by tick (96 ticks per beat) and starts a `Voice`
-for each note. Each voice is an oscillator multiplied by an envelope. Each channel's voices are summed,
-then placed in stereo with the channel's volume and pan. `MasterBus` applies master volume and a
-limiter. An `IAudioOutput` pulls the result in blocks on its own thread. What the output actually plays
+for each note (several with unison). A voice is an oscillator (chip waveform or 4-operator FM) with
+pitch modulation, then a resonant filter, then the volume envelope. Each channel's `ChannelProcessor`
+sums its voices and runs the instrument's effects: distortion → bitcrush → pan → chorus → delay →
+reverb → channel volume. `MasterBus` applies master volume and a limiter. An `IAudioOutput` pulls the result in blocks on its own thread. What the output actually plays
 is a `LiveMixer`: the song (when playing) plus note previews, so you hear notes while editing even when
 the song is stopped.
 

@@ -173,11 +173,11 @@ public class EditorPanelTests
     {
         var h = new Harness();
         var editor = h.ViewModel.Editor!;
-        double original = editor.Volume;
+        double original = editor.Volume.Value;
 
         foreach (double v in (double[])[0.7, 0.6, 0.5, 0.4])
-            editor.Volume = v;
-        Assert.Equal("40%", editor.VolumeText);
+            editor.Volume.Position = v;
+        Assert.Equal("40%", editor.Volume.Text);
 
         h.ViewModel.UndoCommand.Execute(null);
         Assert.Equal(original, h.ViewModel.Song.Channels[0].Volume);
@@ -189,25 +189,26 @@ public class EditorPanelTests
     {
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(2, 0));
-        h.ViewModel.Editor!.Detune = 25;
+        h.ViewModel.Editor!.Detune.SetValue(25);
         h.ViewModel.SelectCell(h.Cell(0, 0));
 
         h.ViewModel.UndoCommand.Execute(null);
 
         Assert.Same(h.ViewModel.Song.Channels[2], h.ViewModel.Editor!.Channel);
-        Assert.Equal(0, h.ViewModel.Editor.Detune);
-        Assert.Equal("0 ct", h.ViewModel.Editor.DetuneText);
+        Assert.Equal(0, h.ViewModel.Editor.Detune.Value);
+        Assert.Equal("0 ct", h.ViewModel.Editor.Detune.Text);
     }
 
     [AvaloniaFact]
     public void Envelope_sliders_use_a_curved_time_scale()
     {
-        Assert.Equal(0.001, EnvelopeScale.ToSeconds(0), 4);
-        Assert.Equal(3.0, EnvelopeScale.ToSeconds(1), 4);
-        Assert.InRange(EnvelopeScale.ToSeconds(0.5), 0.3, 0.4); // the first half of the slider covers 0-0.4 s
-        Assert.Equal(0.25, EnvelopeScale.ToSeconds(EnvelopeScale.ToSlider(0.25)), 3);
-        Assert.Equal("150 ms", EnvelopeScale.Format(0.15));
-        Assert.Equal("1.50 s", EnvelopeScale.Format(1.5));
+        var scale = new ParamScale.Curved(0.001, 3);
+        Assert.Equal(0.001, scale.ToValue(0), 4);
+        Assert.Equal(3.0, scale.ToValue(1), 4);
+        Assert.InRange(scale.ToValue(0.5), 0.3, 0.4); // the first half of the slider covers 0-0.4 s
+        Assert.Equal(0.25, scale.ToValue(scale.ToPosition(0.25)), 6);
+        Assert.Equal("150 ms", Format.Seconds(0.15));
+        Assert.Equal("1.50 s", Format.Seconds(1.5));
     }
 
     [AvaloniaFact]
@@ -216,20 +217,20 @@ public class EditorPanelTests
         var h = new Harness();
         var editor = h.ViewModel.Editor!;
 
-        editor.Pan = -0.5;
-        Assert.Equal("L 50", editor.PanText);
-        editor.Pan = 0;
-        Assert.Equal("C", editor.PanText);
-        editor.Pan = 1;
-        Assert.Equal("R 100", editor.PanText);
+        editor.Pan.SetValue(-0.5);
+        Assert.Equal("L 50", editor.Pan.Text);
+        editor.Pan.SetValue(0);
+        Assert.Equal("C", editor.Pan.Text);
+        editor.Pan.SetValue(1);
+        Assert.Equal("R 100", editor.Pan.Text);
     }
 
     [AvaloniaFact]
     public void Preview_uses_the_channel_pan()
     {
         var h = new Harness();
-        h.ViewModel.SelectCell(h.Cell(1, 0));
-        h.ViewModel.Editor!.Pan = -1;
+        h.ViewModel.SelectCell(h.Cell(2, 0)); // the bass: no stereo effects (reverb would spread to both sides)
+        h.ViewModel.Editor!.Pan.SetValue(-1);
 
         h.ViewModel.AddNote(new Note(60, 0, 48));
 

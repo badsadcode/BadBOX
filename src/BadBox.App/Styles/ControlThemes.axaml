@@ -123,6 +123,9 @@
         </Track>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
   </ControlTheme>
 
 </ResourceDictionary>

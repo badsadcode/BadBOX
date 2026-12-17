@@ -34,15 +34,17 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     private readonly AudioEngine _engine;
     private readonly ThemeManager _themes;
     private readonly IFileDialogs? _dialogs;
+    private readonly PresetStore _presets;
     private readonly DispatcherTimer _playheadTimer;
     private int _playingBar = -1;
     private int _gesture; // identifies one "add a note and drag it longer" gesture
 
-    public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs)
+    public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null)
     {
         _engine = engine;
         _themes = themes;
         _dialogs = dialogs;
+        _presets = presets ?? PresetStore.Default;
         _themes.Changed += OnThemeChanged;
         SelectedTheme = themes.Current;
         _playheadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
@@ -92,6 +94,63 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     public string PatternLabel => SelectedCell is { PatternNumber: > 0 } cell ? $"Pattern {cell.PatternNumber}" : "Empty";
     public IBrush SelectedChannelBrush => SelectedCell?.Row.Brush ?? Brushes.Transparent;
     public bool CanAddChannel => Song.Channels.Count < Song.MaxChannels;
+
+    // ---- Presets -------------------------------------------------------------------------------
+
+    /// <summary>Presets grouped for the menu: built-in categories first, then the user's own (read fresh from disk).</summary>
+    public IReadOnlyList<IGrouping<string, Preset>> PresetGroups =>
+        [.. BuiltInPresets.All.Concat(_presets.List()).GroupBy(p => p.Category)];
+
+    public void ApplyPreset(Preset preset)
+    {
+        if (Editor is null)
+            return;
+        Editor.ApplyPreset(preset.Instrument.Clone(), preset.Name);
+        // Let the user hear what they picked: middle C, or C3 for drums, which are tuned lower.
+        if (SelectedCell is { } cell)
+            Preview(cell.Row.Channel, new Note(preset.Category == "Drums" ? 48 : 60, 0, Song.TicksPerBeat));
+        StatusText = $"Loaded preset \"{preset.Name}\" on {Editor.Channel.Name}.";
+    }
+
+    [RelayCommand]
+    private async Task SavePreset()
+    {
+        if (_dialogs is null || Editor is null)
+            return;
+        _presets.EnsureFolder();
+        if (await _dialogs.OpenWriteAsync(FileKind.Instrument, Editor.Channel.Name + PresetStore.FileExtension, _presets.Folder) is not { } stream)
+            return;
+        try
+        {
+            await using (stream)
+            await using (var writer = new StreamWriter(stream))
+                await writer.WriteAsync(SongSerializer.InstrumentToJson(Editor.Channel.Instrument));
+            StatusText = "Preset saved. Presets saved in the presets folder appear under \"My presets\".";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not save the preset: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadPresetFile()
+    {
+        if (_dialogs is null || Editor is null || await _dialogs.OpenReadAsync(FileKind.Instrument, _presets.Folder) is not { } stream)
+            return;
+        try
+        {
+            string json;
+            await using (stream)
+            using (var reader = new StreamReader(stream))
+                json = await reader.ReadToEndAsync();
+            ApplyPreset(new Preset("from file", "File", SongSerializer.InstrumentFromJson(json)));
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not load that instrument: {ex.Message}";
+        }
+    }
 
     // ---- Song settings ----------------------------------------------------------------------
 

@@ -8,24 +8,27 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
 {
     private static readonly FilePickerFileType SongType = new("BadBox song") { Patterns = ["*" + SongSerializer.FileExtension] };
     private static readonly FilePickerFileType WavType = new("WAV audio") { Patterns = ["*.wav"] };
+    private static readonly FilePickerFileType InstrumentType = new("BadBox instrument") { Patterns = ["*" + PresetStore.FileExtension] };
 
-    public async Task<Stream?> OpenReadAsync(FileKind kind)
+    public async Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null)
     {
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open song",
+            Title = kind == FileKind.Instrument ? "Load instrument" : "Open song",
             AllowMultiple = false,
             FileTypeFilter = [TypeFor(kind)],
+            SuggestedStartLocation = await FolderAsync(startFolder),
         });
         return files.Count > 0 ? await files[0].OpenReadAsync() : null;
     }
 
-    public async Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName)
+    public async Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null)
     {
         var type = TypeFor(kind);
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = kind == FileKind.Wav ? "Export WAV" : "Save song",
+            Title = kind switch { FileKind.Wav => "Export WAV", FileKind.Instrument => "Save preset", _ => "Save song" },
+            SuggestedStartLocation = await FolderAsync(startFolder),
             SuggestedFileName = suggestedName,
             DefaultExtension = type.Patterns![0].TrimStart('*'),
             FileTypeChoices = [type],
@@ -33,5 +36,13 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         return file is null ? null : await file.OpenWriteAsync();
     }
 
-    private static FilePickerFileType TypeFor(FileKind kind) => kind == FileKind.Wav ? WavType : SongType;
+    private static FilePickerFileType TypeFor(FileKind kind) => kind switch
+    {
+        FileKind.Wav => WavType,
+        FileKind.Instrument => InstrumentType,
+        _ => SongType,
+    };
+
+    private async Task<IStorageFolder?> FolderAsync(string? path) =>
+        path is null ? null : await owner.StorageProvider.TryGetFolderFromPathAsync(path);
 }

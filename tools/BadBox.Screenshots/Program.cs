@@ -41,6 +41,34 @@ foreach (var theme in app.Themes.All)
     Console.WriteLine(path);
 }
 
+// The FM editor and the wave drawing pad, cropped to the side panel.
+foreach (var (file, setup) in new (string, Action<MainViewModel>)[]
+{
+    ("panel-fm", vm => vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "E-Piano"))),
+    ("panel-drawn", vm => vm.Editor!.Wave = ChannelEditorViewModel.WaveOptions.First(o => o.Value == BadBox.Core.Waveform.Custom)),
+    ("panel-filter", vm => { vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "Acid Bass")); vm.Editor!.Tab = EditorTab.Filter; }),
+})
+{
+    app.Themes.Apply(app.Themes.All[0]);
+    var vm = new MainViewModel(new AudioEngine(new NullAudioOutput("Headless preview")), app.Themes, dialogs: null);
+    setup(vm);
+    var window = new MainWindow { DataContext = vm, Width = 1360, Height = 1000 };
+    window.Show();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    string path = Path.Combine(outputDir, $"badbox-{file}.png");
+    using (var frame = window.CaptureRenderedFrame())
+    using (var cropped = new Avalonia.Media.Imaging.CroppedBitmap(frame!, new Avalonia.PixelRect(990, 360, 370, 640)))
+    {
+        var target = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(370, 640));
+        using (var ctx = target.CreateDrawingContext())
+            ctx.DrawImage(cropped, new Avalonia.Rect(0, 0, 370, 640));
+        target.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+    window.Close();
+    Console.WriteLine(path);
+}
+
 // A busier song in the default theme: many channels and bars, a loop, triplet grid.
 {
     app.Themes.Apply(app.Themes.All[0]);
@@ -51,8 +79,9 @@ foreach (var theme in app.Themes.All)
     vm.SetLoop(4, 7);
     vm.SelectedGrid = vm.GridOptions.First(g => g.PerBeat == 3);
     vm.SelectCell(vm.Channels[1].Cells[5]);
-    vm.Editor!.Pan = -0.4;
-    vm.Editor.Waveform = BadBox.Core.Waveform.Saw;
+    vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "Soft Pad"));
+    vm.Editor!.Pan.SetValue(-0.4);
+    vm.Editor.Tab = EditorTab.Effects;
 
     var window = new MainWindow { DataContext = vm, Width = 1360, Height = 880 };
     window.Show();

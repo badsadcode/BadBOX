@@ -1,6 +1,6 @@
 namespace BadBox.Core;
 
-/// <summary>A short original tune so the app makes noise the moment you press Play.</summary>
+/// <summary>A short original tune so the app makes noise the moment you press Play. Built from the built-in presets.</summary>
 public static class DemoSong
 {
     // The tune is written in sixteenth-note steps; this converts steps to ticks.
@@ -13,15 +13,11 @@ public static class DemoSong
         // Chord progression for the 8 bars: Am  F  C  G  Am  F  C  G
         int[] chordOrder = [1, 2, 3, 4, 1, 2, 3, 4];
 
-        // --- Lead: square wave melody -----------------------------------------------------
+        // --- Lead: square wave with vibrato and a dotted-eighth echo ----------------------
         var lead = new Channel
         {
             Name = "Lead",
-            Instrument = new Instrument
-            {
-                Waveform = Waveform.Square, Volume = 0.55,
-                Envelope = new Envelope { Attack = 0.005, Decay = 0.15, Sustain = 0.6, Release = 0.1 },
-            },
+            Instrument = Preset("Square Lead", volume: 0.55),
             Patterns =
             [
                 Notes((69, 0, 2), (72, 2, 2), (76, 4, 2), (74, 6, 2), (72, 8, 4), (69, 12, 2), (67, 14, 2)),
@@ -31,58 +27,77 @@ public static class DemoSong
             Sequence = [1, 2, 1, 3, 1, 2, 1, 3],
         };
 
-        // --- Harmony: off-beat chord stabs on a thin pulse, joins in at bar 5 ----------------
+        // --- Harmony: a slow, wide pad holding each chord; joins in at bar 5 ----------------
         int[][] triads = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]];
         var harmony = new Channel
         {
             Name = "Harmony",
-            Instrument = new Instrument
-            {
-                Waveform = Waveform.Pulse25, Volume = 0.3,
-                Envelope = new Envelope { Attack = 0.002, Decay = 0.08, Sustain = 0.4, Release = 0.05 },
-            },
-            Patterns = [.. triads.Select(Stabs)],
+            Instrument = Preset("Soft Pad", volume: 0.45),
+            Patterns = [.. triads.Select(Chord)],
             Sequence = [0, 0, 0, 0, 1, 2, 3, 4],
-            Pan = -0.35,
+            Pan = -0.3,
         };
 
-        // --- Bass: triangle, root and octave bouncing on eighth notes ---------------------
+        // --- Bass: FM bass, root and octave bouncing on eighth notes ------------------------
         int[] roots = [45, 41, 48, 43];
         var bass = new Channel
         {
             Name = "Bass",
-            Instrument = new Instrument
-            {
-                Waveform = Waveform.Triangle, Volume = 0.9,
-                Envelope = new Envelope { Attack = 0.003, Decay = 0.1, Sustain = 0.8, Release = 0.05 },
-            },
+            Instrument = Preset("FM Bass", volume: 0.8),
             Patterns = [.. roots.Select(Bounce)],
             Sequence = chordOrder,
         };
 
-        // --- Drums: noise. Low pitch = thump, mid = snare, high = hat ----------------------
-        var drums = new Channel
+        // --- Drums: one channel per drum, like a real kit ------------------------------------
+        var hats = new Channel
         {
-            Name = "Drums",
-            Instrument = new Instrument
-            {
-                Waveform = Waveform.Noise, Volume = 0.45,
-                Envelope = new Envelope { Attack = 0.001, Decay = 0.12, Sustain = 0.0, Release = 0.04 },
-            },
+            Name = "Hats",
+            Instrument = Preset("Closed Hat"),
             Patterns =
             [
-                Notes((36, 0, 1), (84, 2, 1), (60, 4, 2), (84, 6, 1),
-                      (36, 8, 1), (84, 10, 1), (60, 12, 2), (84, 14, 1)),
-                Notes((36, 0, 1), (84, 2, 1), (60, 4, 2), (84, 6, 1),
-                      (36, 8, 1), (36, 10, 1), (60, 12, 1), (60, 13, 1), (60, 14, 1), (60, 15, 1)),
+                Notes([.. Enumerable.Range(0, 8).Select(i => (72, i * 2, 1))]),
+                Notes([.. Enumerable.Range(0, 7).Select(i => (72, i * 2, 1)), (72, 14, 1), (72, 15, 1)]),
             ],
             Sequence = [1, 1, 1, 2, 1, 1, 1, 2],
-            Pan = 0.25,
+            Pan = 0.3,
+            Volume = 0.6,
+        };
+        var kick = new Channel
+        {
+            Name = "Kick",
+            Instrument = Preset("Kick"),
+            Patterns =
+            [
+                Notes((36, 0, 2), (36, 8, 2)),
+                Notes((36, 0, 2), (36, 8, 2), (36, 10, 2)),
+            ],
+            Sequence = [1, 1, 1, 2, 1, 1, 1, 2],
+        };
+        var snare = new Channel
+        {
+            Name = "Snare",
+            Instrument = Preset("Snare"),
+            Patterns =
+            [
+                Notes((64, 4, 2), (64, 12, 2)),
+                Notes((64, 4, 2), (64, 12, 1), (64, 13, 1), (64, 14, 1), (64, 15, 1)), // fill
+            ],
+            Sequence = [1, 1, 1, 2, 1, 1, 1, 2],
+            Pan = -0.1,
+            Volume = 0.7,
         };
 
-        song.Channels.AddRange([lead, harmony, bass, drums]);
+        song.Channels.AddRange([lead, harmony, bass, hats, kick, snare]);
         song.Normalize();
         return song;
+    }
+
+    private static Instrument Preset(string name, double? volume = null)
+    {
+        var instrument = BuiltInPresets.Get(name) ?? throw new InvalidOperationException($"Missing preset {name}");
+        if (volume is { } v)
+            instrument.Volume = v;
+        return instrument;
     }
 
     private static Pattern Notes(params (int Pitch, int Start, int Length)[] notes)
@@ -93,12 +108,11 @@ public static class DemoSong
         return pattern;
     }
 
-    private static Pattern Stabs(int[] triad)
+    private static Pattern Chord(int[] triad)
     {
         var pattern = new Pattern();
-        foreach (int step in (int[])[2, 6, 10, 14])
-            foreach (int pitch in triad)
-                pattern.Add(new Note(pitch, step * Step, Step));
+        foreach (int pitch in triad)
+            pattern.Add(new Note(pitch, 0, 16 * Step));
         return pattern;
     }
 

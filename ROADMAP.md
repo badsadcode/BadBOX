@@ -20,16 +20,19 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] Master volume
 - [x] Everything above is undoable
 
-## Phase 2: Sound design
+## Phase 2: Sound design ✅
 
-- [ ] Filter (low/high/band pass) with resonance and its own envelope
-- [ ] Vibrato, pitch slides / portamento
-- [ ] Unison (several detuned voices per note)
-- [ ] Custom drawn waveforms
-- [ ] FM synthesis instrument type
-- [ ] Better drums: pitch envelopes, noise colours, a drum-kit instrument type
-- [ ] Effects per channel: delay, reverb, chorus, distortion / bitcrush
-- [ ] Instrument presets (built-in and user)
+- [x] Filter (low/high/band pass) with resonance and its own envelope
+- [x] Vibrato, glide (slides from the previous note), pitch sweep envelope
+- [x] Unison (up to 4 detuned copies per note)
+- [x] Hand-drawn waveforms
+- [x] FM instrument type: 4 operators, 6 algorithms, feedback, per-operator decay
+- [x] Better drums: pitch sweep, metallic noise, filtered noise, drum presets (kick, snare, hats, tom)
+- [x] Effects per instrument: distortion, bitcrush, chorus, tempo-synced ping-pong delay, reverb
+- [x] 21 built-in presets; user presets saved as `.badboxinst` files
+- [x] File format v3 (v2 files load unchanged)
+- [ ] Not done, deliberately: a "drum kit" instrument type (one channel, different drum per pitch). One channel
+      per drum works today; revisit if songs end up with too many drum channels.
 
 ## Phase 3: Editing power
 
@@ -61,3 +64,9 @@ filter cuts the right frequencies, not that it sounds good.
 - The audio thread allocates a little when a snapshot arrives (arrays of channel states). Harmless so far;
   revisit if we ever hear glitches during heavy editing.
 - Window icon is still the Avalonia default.
+- Effects come in a fixed order (distortion → bitcrush → chorus → delay → reverb), one of each. A free-form
+  effect rack would be more flexible; not needed yet.
+- Reverb and chorus come after the pan, so a hard-panned channel's reverb spreads to both sides (normal for a
+  send-style reverb, but worth knowing).
+- FM operators use `Math.Sin` per sample. Fine at current speeds (≥5× real time with everything switched on);
+  a sine lookup table is the obvious optimisation if needed.
