@@ -935,16 +935,17 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     [RelayCommand]
     private async Task OpenSong()
     {
-        if (_dialogs is null || !await ConfirmDiscardChangesAsync() || await _dialogs.OpenReadAsync(FileKind.Song) is not { } stream)
+        if (_dialogs is null || !await ConfirmDiscardChangesAsync() || await _dialogs.PickSongToOpenAsync() is not { } file)
             return;
         try
         {
             Song loaded;
-            await using (stream)
+            await using (var stream = await file.OpenReadAsync())
                 loaded = SongSerializer.Load(stream);
+            _files.AddOrUpdate(loaded, file);
             ReplaceSong(loaded, "Open song");
             MarkSaved(); // just opened: matches the file
-            StatusText = $"Opened \"{Song.Name}\".";
+            StatusText = $"Opened {file.Name}.";
         }
         catch (Exception ex)
         {
@@ -952,25 +953,59 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         }
     }
 
+    // Which file each song was opened from or saved to. Per song, so undoing New brings back the old song's
+    // file too. A weak table, so songs that are no longer reachable (even through undo) can be freed.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Song, ISongFile> _files = [];
+
+    /// <summary>The file the current song belongs to, or null if it was never saved.</summary>
+    public ISongFile? CurrentFile => _files.TryGetValue(Song, out var file) ? file : null;
+
     [RelayCommand]
     private Task SaveSong() => SaveSongAsync();
 
-    /// <summary>Asks where to save and saves. True only if the song was actually written (not cancelled, no error).</summary>
-    public async Task<bool> SaveSongAsync()
+    [RelayCommand]
+    private Task SaveSongAs() => SaveSongAsAsync();
+
+    /// <summary>
+    /// Save (Ctrl+S): writes to the song's file without asking; the first time, asks where (Save as).
+    /// True only if the song was actually written.
+    /// </summary>
+    public Task<bool> SaveSongAsync() => CurrentFile is { } file ? WriteSongAsync(file) : SaveSongAsAsync();
+
+    /// <summary>Save as (Ctrl+Shift+S): asks where, writes, and from then on Save uses that file.</summary>
+    public async Task<bool> SaveSongAsAsync()
     {
-        if (_dialogs is null || await _dialogs.OpenWriteAsync(FileKind.Song, Song.Name + SongSerializer.FileExtension) is not { } stream)
+        if (_dialogs is null || await _dialogs.PickSongToSaveAsync(Song.Name + SongSerializer.FileExtension) is not { } file)
             return false;
+        if (!await WriteSongAsync(file))
+            return false;
+        _files.AddOrUpdate(Song, file);
+        return true;
+    }
+
+    private async Task<bool> WriteSongAsync(ISongFile file)
+    {
         try
         {
-            await using (stream)
-                SongSerializer.Save(Song, stream);
-            StatusText = $"Saved \"{Song.Name}\".";
+            // Turn the song into bytes first: if that failed half-way, the file on disk would be untouched.
+            using var buffer = new MemoryStream();
+            SongSerializer.Save(Song, buffer);
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                // Empty it first: some platforms open an existing file without truncating it, and a shorter
+                // song would leave the end of the old one behind (a corrupt file).
+                if (stream.CanSeek)
+                    stream.SetLength(0);
+                buffer.Position = 0;
+                await buffer.CopyToAsync(stream);
+            }
+            StatusText = $"Saved {file.Name}.";
             MarkSaved();
             return true;
         }
         catch (Exception ex)
         {
-            StatusText = $"Could not save: {ex.Message}";
+            StatusText = $"Could not save {file.Name}: {ex.Message}";
             return false;
         }
     }

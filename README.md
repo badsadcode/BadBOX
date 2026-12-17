@@ -42,7 +42,8 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   reset. Click a value to type it (`250`, `1.5s`, `2.4k`, `L 30`, `1/8 dotted`…).
 - **New** (Ctrl+N) starts an empty song with a lead, bass and drums ready, or the demo. New and Open are
   undoable, and if the current song has unsaved changes they ask first (closing the window too). A "•"
-  in the window title means unsaved changes.
+  in the window title means unsaved changes. **Save** (Ctrl+S) writes to the song's file, asking where only
+  the first time; **Save as** (Ctrl+Shift+S, or the arrow next to Save) picks a new file.
 - **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
   what changed so you can see it.
 

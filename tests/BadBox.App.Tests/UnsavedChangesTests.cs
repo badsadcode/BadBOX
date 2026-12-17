@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using BadBox.App.Services;
@@ -6,13 +7,56 @@ using BadBox.Core;
 
 namespace BadBox.App.Tests;
 
+/// <summary>A song file in memory. Like real files, writing doesn't truncate by itself.</summary>
+public sealed class MemorySongFile(string name, byte[]? content = null) : ISongFile
+{
+    private byte[] _content = content ?? [];
+    public string Name { get; } = name;
+    public int Writes { get; private set; }
+    public string Text => System.Text.Encoding.UTF8.GetString(_content);
+
+    public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(new MemoryStream(_content));
+
+    public Task<Stream> OpenWriteAsync()
+    {
+        Writes++;
+        var stream = new CommitOnDispose(this);
+        stream.Write(_content); // start with the old content, as an un-truncated file would
+        stream.Position = 0;
+        return Task.FromResult<Stream>(stream);
+    }
+
+    private sealed class CommitOnDispose(MemorySongFile file) : MemoryStream
+    {
+        protected override void Dispose(bool disposing)
+        {
+            file._content = ToArray();
+            base.Dispose(disposing);
+        }
+    }
+}
+
 /// <summary>Answers questions and file pickers the way a test tells it to, and records what happened.</summary>
 public sealed class FakeDialogs : IFileDialogs
 {
     public SaveChoice Answer { get; set; } = SaveChoice.Cancel;
     public bool CancelFilePicker { get; set; }
     public int TimesAsked { get; private set; }
-    public MemoryStream? Saved { get; private set; }
+    public int SavePickerShown { get; private set; }
+    public MemorySongFile? FileToOpen { get; set; }
+    public MemorySongFile? LastSaveTarget { get; private set; }
+    public MemoryStream? Saved => LastSaveTarget is { } f ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(f.Text)) : null;
+
+    public Task<ISongFile?> PickSongToOpenAsync() => Task.FromResult<ISongFile?>(FileToOpen);
+
+    public Task<ISongFile?> PickSongToSaveAsync(string suggestedName)
+    {
+        SavePickerShown++;
+        if (CancelFilePicker)
+            return Task.FromResult<ISongFile?>(null);
+        LastSaveTarget = new MemorySongFile(suggestedName);
+        return Task.FromResult<ISongFile?>(LastSaveTarget);
+    }
 
     public Task<SaveChoice> AskToSaveChangesAsync(string songName)
     {
@@ -20,13 +64,8 @@ public sealed class FakeDialogs : IFileDialogs
         return Task.FromResult(Answer);
     }
 
-    public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null)
-    {
-        if (CancelFilePicker)
-            return Task.FromResult<Stream?>(null);
-        Saved = new MemoryStream();
-        return Task.FromResult<Stream?>(Saved);
-    }
+    public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
+        Task.FromResult<Stream?>(CancelFilePicker ? null : new MemoryStream());
 
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Task.FromResult<Stream?>(null);
 }
@@ -179,7 +218,111 @@ public sealed class AvaloniaFileDialogsForTest : IFileDialogs
     private static IFileDialogs Real => new AvaloniaFileDialogs(TopLevelFinder.Last!);
 
     public Task<SaveChoice> AskToSaveChangesAsync(string songName) => Real.AskToSaveChangesAsync(songName);
+    public Task<ISongFile?> PickSongToOpenAsync() => Real.PickSongToOpenAsync();
+    public Task<ISongFile?> PickSongToSaveAsync(string suggestedName) => Real.PickSongToSaveAsync(suggestedName);
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Real.OpenReadAsync(kind, startFolder);
     public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
         Real.OpenWriteAsync(kind, suggestedName, startFolder);
+}
+
+public class SaveAndSaveAsTests
+{
+    [AvaloniaFact]
+    public async Task First_save_asks_where_then_ctrl_s_just_saves()
+    {
+        var dialogs = new FakeDialogs();
+        var h = new Harness(dialogs);
+        h.ViewModel.AddNote(new Note(90, 0, 24));
+
+        Assert.True(await h.ViewModel.SaveSongAsync());
+        Assert.Equal(1, dialogs.SavePickerShown);
+        var file = dialogs.LastSaveTarget!;
+
+        h.ViewModel.AddNote(new Note(91, 24, 24));
+        Assert.True(await h.ViewModel.SaveSongAsync());
+
+        Assert.Equal(1, dialogs.SavePickerShown);      // not asked again
+        Assert.Equal(2, file.Writes);
+        Assert.Contains(new Note(91, 24, 24), SongSerializer.FromJson(file.Text).Channels[0].PatternAt(0)!.Notes);
+        Assert.False(h.ViewModel.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task Saving_a_smaller_song_over_a_bigger_file_leaves_no_leftovers()
+    {
+        var dialogs = new FakeDialogs();
+        var h = new Harness(dialogs);
+        await h.ViewModel.SaveSongAsync();
+        var file = dialogs.LastSaveTarget!;
+
+        h.ViewModel.SelectCell(h.Cell(0, 0));
+        h.ViewModel.Roll.SelectAll();
+        h.ViewModel.Roll.DeleteSelection();   // the file gets much shorter
+        await h.ViewModel.SaveSongAsync();
+
+        var reloaded = SongSerializer.FromJson(file.Text); // would throw on trailing garbage
+        Assert.Empty(reloaded.Channels[0].PatternAt(0)!.Notes);
+    }
+
+    [AvaloniaFact]
+    public async Task Save_as_switches_to_the_new_file()
+    {
+        var dialogs = new FakeDialogs();
+        var h = new Harness(dialogs);
+        await h.ViewModel.SaveSongAsync();
+        var first = dialogs.LastSaveTarget!;
+
+        await h.ViewModel.SaveSongAsAsync();
+        var second = dialogs.LastSaveTarget!;
+        h.ViewModel.AddNote(new Note(90, 0, 24));
+        await h.ViewModel.SaveSongAsync();
+
+        Assert.NotSame(first, second);
+        Assert.Equal(1, first.Writes);
+        Assert.Equal(2, second.Writes);
+        Assert.Same(second, h.ViewModel.CurrentFile);
+    }
+
+    [AvaloniaFact]
+    public async Task An_opened_song_saves_back_to_its_file()
+    {
+        var file = new MemorySongFile("Old.badbox", System.Text.Encoding.UTF8.GetBytes(SongSerializer.ToJson(DemoSong.Create())));
+        var dialogs = new FakeDialogs { FileToOpen = file };
+        var h = new Harness(dialogs);
+
+        h.ViewModel.OpenSongCommand.Execute(null);
+        h.ViewModel.SongName = "Changed";
+        await h.ViewModel.SaveSongAsync();
+
+        Assert.Equal(0, dialogs.SavePickerShown);
+        Assert.Equal("Changed", SongSerializer.FromJson(file.Text).Name);
+    }
+
+    [AvaloniaFact]
+    public async Task The_file_follows_the_song_through_undo_of_new()
+    {
+        var dialogs = new FakeDialogs();
+        var h = new Harness(dialogs);
+        await h.ViewModel.SaveSongAsync();
+        var demoFile = h.ViewModel.CurrentFile;
+
+        h.ViewModel.NewEmptySongCommand.Execute(null);
+        Assert.Null(h.ViewModel.CurrentFile);          // a new song has no file: Save will ask
+
+        h.ViewModel.UndoCommand.Execute(null);
+        Assert.Same(demoFile, h.ViewModel.CurrentFile); // the demo's file came back with it
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_shift_s_is_save_as()
+    {
+        var dialogs = new FakeDialogs { CancelFilePicker = true };
+        var h = new Harness(dialogs);
+
+        h.Window.KeyPress(Avalonia.Input.Key.S, Avalonia.Input.RawInputModifiers.Control | Avalonia.Input.RawInputModifiers.Shift,
+            Avalonia.Input.PhysicalKey.S, null);
+        h.Pump();
+
+        Assert.Equal(1, dialogs.SavePickerShown);
+    }
 }

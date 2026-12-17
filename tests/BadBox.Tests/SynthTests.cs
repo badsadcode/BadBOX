@@ -430,7 +430,10 @@ public class SynthTests
     [Fact]
     public void A_heavy_song_still_renders_much_faster_than_real_time()
     {
+        // A fixed workload: 4 channels, whatever the demo song grows into (it went from 4 to 6 channels once,
+        // which quietly made this test 50% heavier and flaky).
         var song = DemoSong.Create();
+        song.Channels.RemoveRange(4, song.Channels.Count - 4);
         foreach (var channel in song.Channels)
         {
             var e = channel.Instrument.Effects;

@@ -36,6 +36,36 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         return file is null ? null : await file.OpenWriteAsync();
     }
 
+    public async Task<ISongFile?> PickSongToOpenAsync()
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open song",
+            AllowMultiple = false,
+            FileTypeFilter = [SongType],
+        });
+        return files.Count > 0 ? new StorageSongFile(files[0]) : null;
+    }
+
+    public async Task<ISongFile?> PickSongToSaveAsync(string suggestedName)
+    {
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save song as",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = SongSerializer.FileExtension,
+            FileTypeChoices = [SongType],
+        });
+        return file is null ? null : new StorageSongFile(file);
+    }
+
+    private sealed class StorageSongFile(IStorageFile file) : ISongFile
+    {
+        public string Name => file.Name;
+        public Task<Stream> OpenReadAsync() => file.OpenReadAsync();
+        public Task<Stream> OpenWriteAsync() => file.OpenWriteAsync();
+    }
+
     public async Task<SaveChoice> AskToSaveChangesAsync(string songName)
     {
         if (owner is not Window window)

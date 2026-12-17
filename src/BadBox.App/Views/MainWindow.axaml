@@ -20,6 +20,7 @@
     <KeyBinding Gesture="Meta+Z" Command="{Binding UndoCommand}" />
     <KeyBinding Gesture="Meta+Shift+Z" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSongCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveSongAsCommand}" />
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewEmptySongCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenSongCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportWavCommand}" />
@@ -173,7 +174,18 @@
             </Button.Flyout>
           </Button>
           <Button Content="Open" Command="{Binding OpenSongCommand}" />
-          <Button Content="Save" Command="{Binding SaveSongCommand}" />
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Content="Save" Command="{Binding SaveSongCommand}" CornerRadius="6,0,0,6"
+                    ToolTip.Tip="Save (Ctrl+S). The first time it asks where." />
+            <Button Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Save as…">
+              <Path Classes="icon" Data="M 0,0 L 4,4 L 8,0" StrokeThickness="1.6" />
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Save as…" Command="{Binding SaveSongAsCommand}" InputGesture="Ctrl+Shift+S" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
           <Button Content="Export WAV" Command="{Binding ExportWavCommand}" />
           <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"
                     Width="160" Margin="12,0,0,0" ToolTip.Tip="Theme" />
