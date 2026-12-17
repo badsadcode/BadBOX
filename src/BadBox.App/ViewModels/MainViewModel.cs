@@ -157,7 +157,14 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     public string SongName
     {
         get => Song.Name;
-        set { Song.Name = value; OnPropertyChanged(); }
+        set
+        {
+            if (value == Song.Name)
+                return;
+            Song.Name = value;
+            OnPropertyChanged();
+            MarkChangedOutsideHistory();
+        }
     }
 
     public decimal? Tempo
@@ -237,6 +244,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             if (value is null || value.PerBeat == Song.GridPerBeat)
                 return;
             Song.GridPerBeat = value.PerBeat;
+            MarkChangedOutsideHistory(); // saved with the song
             OnPropertyChanged();
             OnPropertyChanged(nameof(GridTicks));
             Roll.Refresh();
@@ -319,6 +327,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     public void ChannelSettingsChanged(ChannelRowViewModel row)
     {
+        MarkChangedOutsideHistory();
         if (SelectedCell?.Row == row)
             OnPropertyChanged(nameof(SelectionTitle));
         SyncAudio();
@@ -861,6 +870,8 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     private void OnHistoryChanged()
     {
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(WindowTitle));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(UndoTip));
@@ -924,7 +935,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     [RelayCommand]
     private async Task OpenSong()
     {
-        if (_dialogs is null || await _dialogs.OpenReadAsync(FileKind.Song) is not { } stream)
+        if (_dialogs is null || !await ConfirmDiscardChangesAsync() || await _dialogs.OpenReadAsync(FileKind.Song) is not { } stream)
             return;
         try
         {
@@ -932,6 +943,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             await using (stream)
                 loaded = SongSerializer.Load(stream);
             ReplaceSong(loaded, "Open song");
+            MarkSaved(); // just opened: matches the file
             StatusText = $"Opened \"{Song.Name}\".";
         }
         catch (Exception ex)
@@ -941,20 +953,72 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     }
 
     [RelayCommand]
-    private async Task SaveSong()
+    private Task SaveSong() => SaveSongAsync();
+
+    /// <summary>Asks where to save and saves. True only if the song was actually written (not cancelled, no error).</summary>
+    public async Task<bool> SaveSongAsync()
     {
         if (_dialogs is null || await _dialogs.OpenWriteAsync(FileKind.Song, Song.Name + SongSerializer.FileExtension) is not { } stream)
-            return;
+            return false;
         try
         {
             await using (stream)
                 SongSerializer.Save(Song, stream);
             StatusText = $"Saved \"{Song.Name}\".";
+            MarkSaved();
+            return true;
         }
         catch (Exception ex)
         {
             StatusText = $"Could not save: {ex.Message}";
+            return false;
         }
+    }
+
+    // ---- Unsaved changes ----------------------------------------------------------------------
+
+    private long _savedStateId;
+    private bool _changedOutsideHistory; // edits that aren't undo steps: names, mute/solo, grid
+
+    /// <summary>
+    /// True when the song differs from what was last saved (or opened). Undoing back to the saved
+    /// state counts as no changes, because the undo history's state id is back where it was.
+    /// </summary>
+    public bool HasUnsavedChanges => History.StateId != _savedStateId || _changedOutsideHistory;
+
+    /// <summary>Window title: song name, with a dot when there are unsaved changes.</summary>
+    public string WindowTitle => $"{(string.IsNullOrWhiteSpace(Song.Name) ? "Untitled" : Song.Name)}{(HasUnsavedChanges ? " •" : "")} — BadBox";
+
+    /// <summary>The current state now matches what's on disk (after saving or opening).</summary>
+    private void MarkSaved()
+    {
+        _savedStateId = History.StateId;
+        _changedOutsideHistory = false;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(WindowTitle));
+    }
+
+    /// <summary>
+    /// Before the current song is closed or replaced: if it has unsaved changes, asks Save / Don't save / Cancel.
+    /// True means go ahead (saved, or the user chose not to); false means stay (cancelled, or saving failed).
+    /// </summary>
+    public async Task<bool> ConfirmDiscardChangesAsync()
+    {
+        if (!HasUnsavedChanges || _dialogs is null)
+            return true;
+        return await _dialogs.AskToSaveChangesAsync(Song.Name) switch
+        {
+            SaveChoice.Save => await SaveSongAsync(),
+            SaveChoice.DontSave => true,
+            _ => false,
+        };
+    }
+
+    private void MarkChangedOutsideHistory()
+    {
+        _changedOutsideHistory = true;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(WindowTitle));
     }
 
     [RelayCommand]
@@ -982,6 +1046,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         SetSong(song);
         History.Clear();
+        MarkSaved(); // the built-in demo: nothing of yours to lose yet
     }
 
     /// <summary>
@@ -996,12 +1061,15 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         History.Push(undoName, () => SetSong(previous), () => SetSong(song));
     }
 
-    [RelayCommand] private void NewEmptySong() => NewSong(SongTemplates.Empty(), "an empty song");
-    [RelayCommand] private void NewDemoSong() => NewSong(DemoSong.Create(), "the demo song");
+    [RelayCommand] private Task NewEmptySong() => NewSong(SongTemplates.Empty(), "an empty song");
+    [RelayCommand] private Task NewDemoSong() => NewSong(DemoSong.Create(), "the demo song");
 
-    private void NewSong(Song song, string description)
+    private async Task NewSong(Song song, string description)
     {
+        if (!await ConfirmDiscardChangesAsync())
+            return;
         ReplaceSong(song, "New song");
+        MarkSaved(); // a fresh song has nothing to lose; any edit from here on counts
         StatusText = $"Started {description}. Changed your mind? Undo (Ctrl+Z) brings the previous song back.";
     }
 
@@ -1015,6 +1083,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         RebuildGrid();
 
         OnPropertyChanged(nameof(SongName));
+        OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(Tempo));
         OnPropertyChanged(nameof(MasterVolume));
         OnPropertyChanged(nameof(SelectedGrid));

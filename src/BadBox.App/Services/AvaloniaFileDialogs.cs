@@ -36,6 +36,14 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         return file is null ? null : await file.OpenWriteAsync();
     }
 
+    public async Task<SaveChoice> AskToSaveChangesAsync(string songName)
+    {
+        if (owner is not Window window)
+            return SaveChoice.Cancel;
+        var dialog = new Views.SaveChangesDialog(songName);
+        return await dialog.ShowDialog<SaveChoice?>(window) ?? SaveChoice.Cancel; // closed with X = cancel
+    }
+
     private static FilePickerFileType TypeFor(FileKind kind) => kind switch
     {
         FileKind.Wav => WavType,

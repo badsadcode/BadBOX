@@ -151,3 +151,50 @@ public class UndoHistoryTests
         Assert.Equal("Add note", h.NextRedoName);
     }
 }
+
+public class UndoStateIdTests
+{
+    [Fact]
+    public void State_id_changes_with_edits_and_returns_with_undo()
+    {
+        var h = new UndoHistory();
+        long start = h.StateId;
+        h.Push("a", () => { }, () => { });
+        long afterA = h.StateId;
+        h.Push("b", () => { }, () => { });
+
+        Assert.NotEqual(start, afterA);
+        Assert.NotEqual(afterA, h.StateId);
+        h.Undo();
+        Assert.Equal(afterA, h.StateId);
+        h.Undo();
+        Assert.Equal(start, h.StateId);
+        h.Redo();
+        Assert.Equal(afterA, h.StateId);
+    }
+
+    [Fact]
+    public void A_merged_edit_is_a_new_state()
+    {
+        var h = new UndoHistory();
+        h.Push("drag", () => { }, () => { }, mergeKey: "k");
+        long saved = h.StateId;
+
+        h.Push("drag", () => { }, () => { }, mergeKey: "k");
+
+        Assert.NotEqual(saved, h.StateId);
+    }
+
+    [Fact]
+    public void A_new_edit_after_undo_never_reuses_an_old_id()
+    {
+        var h = new UndoHistory();
+        h.Push("a", () => { }, () => { });
+        long savedAtA = h.StateId;
+        h.Undo();
+
+        h.Push("b", () => { }, () => { }); // different content, same stack depth as "a"
+
+        Assert.NotEqual(savedAtA, h.StateId);
+    }
+}

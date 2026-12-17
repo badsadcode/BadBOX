@@ -40,8 +40,9 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   - **Presets…** loads one of 21 built-in instruments or your own, and saves the current one.
   Sliders: Shift+drag for fine control, mouse wheel or arrow keys for small steps, double-click to
   reset. Click a value to type it (`250`, `1.5s`, `2.4k`, `L 30`, `1/8 dotted`…).
-- **New** (Ctrl+N) starts an empty song with a lead, bass and drums ready, or the demo. It's undoable:
-  Ctrl+Z brings the previous song back (Open works the same way).
+- **New** (Ctrl+N) starts an empty song with a lead, bass and drums ready, or the demo. New and Open are
+  undoable, and if the current song has unsaved changes they ask first (closing the window too). A "•"
+  in the window title means unsaved changes.
 - **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
   what changed so you can see it.
 

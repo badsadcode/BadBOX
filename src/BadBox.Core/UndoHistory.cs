@@ -13,13 +13,14 @@ public sealed class UndoHistory(Func<DateTime>? clock = null)
 {
     public const int DefaultLimit = 500;
 
-    private sealed record Entry(string Name, Action Undo, Action Redo, string? MergeKey, DateTime Time);
+    private sealed record Entry(string Name, Action Undo, Action Redo, string? MergeKey, DateTime Time, long Id);
 
     private readonly Func<DateTime> _clock = clock ?? (() => DateTime.UtcNow);
     private readonly List<Entry> _undo = [];
     private readonly List<Entry> _redo = [];
     private Entry? _lastPushed; // only this entry can be merged into
     private bool _applying;
+    private long _nextId;
 
     /// <summary>Raised whenever what can be undone or redone changes.</summary>
     public event Action? Changed;
@@ -29,6 +30,13 @@ public sealed class UndoHistory(Func<DateTime>? clock = null)
     public bool CanRedo => _redo.Count > 0;
     public string? NextUndoName => _undo.Count > 0 ? _undo[^1].Name : null;
     public string? NextRedoName => _redo.Count > 0 ? _redo[^1].Name : null;
+
+    /// <summary>
+    /// Identifies the current state: it changes with every edit, and undo/redo return to earlier ids.
+    /// Remember it when saving; "unsaved changes" is then simply "the id is different now".
+    /// 0 means the state right after <see cref="Clear"/> (or the start).
+    /// </summary>
+    public long StateId => _undo.Count > 0 ? _undo[^1].Id : 0;
 
     /// <summary>Records an edit that has already been done.</summary>
     /// <param name="name">Short description for tooltips, e.g. "Add note".</param>
@@ -51,13 +59,14 @@ public sealed class UndoHistory(Func<DateTime>? clock = null)
                 Undo = () => { undo(); top.Undo(); },
                 Redo = () => { top.Redo(); redo(); },
                 Time = now,
+                Id = ++_nextId, // a merged step is still a new state
             };
             _undo[^1] = merged;
             _lastPushed = merged;
         }
         else
         {
-            var entry = new Entry(name, undo, redo, mergeKey, now);
+            var entry = new Entry(name, undo, redo, mergeKey, now, ++_nextId);
             _undo.Add(entry);
             _lastPushed = entry;
             if (_undo.Count > Limit)

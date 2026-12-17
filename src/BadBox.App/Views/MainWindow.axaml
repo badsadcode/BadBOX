@@ -8,7 +8,7 @@
         x:Class="BadBox.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="BadBox"
+        Title="{Binding WindowTitle}"
         Width="1360" Height="880" MinWidth="1080" MinHeight="680"
         Background="{DynamicResource BB.Window.Background}"
         Foreground="{DynamicResource BB.Text.Primary}">

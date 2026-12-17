@@ -31,15 +31,23 @@ public sealed class CapturingOutput : IAudioOutput
     }
 }
 
+/// <summary>The most recently created harness window (owner for dialogs in tests).</summary>
+public static class TopLevelFinder
+{
+    public static Window? Last { get; set; }
+}
+
 /// <summary>A real MainWindow with a fresh demo song, shown headlessly.</summary>
 public sealed class Harness
 {
-    public Harness()
+    /// <param name="dialogs">File pickers and questions; null = none (the app then never asks).</param>
+    public Harness(IFileDialogs? dialogs = null)
     {
         var app = (App)Application.Current!;
         Output = new CapturingOutput();
-        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs: null);
+        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs);
         Window = new MainWindow { DataContext = ViewModel, Width = 1360, Height = 880 };
+        TopLevelFinder.Last = Window;
         Window.Show();
         Dispatcher.UIThread.RunJobs();
     }

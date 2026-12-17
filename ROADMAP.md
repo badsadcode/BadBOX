@@ -52,6 +52,7 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] New song (empty template or demo); New and Open are undoable instead of asking "are you sure?"
 - [x] Precise sliders: Shift+drag fine, wheel and arrow steps, type exact values, bipolar fill
 - [x] Tighter layout
+- [x] Unsaved-changes warning on close, New and Open (Save / Don't save / Cancel); "•" in the window title
 - [ ] Icons: specification in `docs/ICON-SPEC.md`, artwork coming from Tom
 - [ ] Next: a more professional-looking UI (to be planned together)
 
@@ -75,7 +76,7 @@ filter cuts the right frequencies, not that it sounds good.
 - The audio thread allocates a little when a snapshot arrives (arrays of channel states). Harmless so far;
   revisit if we ever hear glitches during heavy editing.
 - Window icon is still the Avalonia default (see `docs/ICON-SPEC.md`).
-- No warning when closing with unsaved changes yet; autosave (Phase 4) is the planned answer.
+- Save always asks where to save (no quick re-save to the same file yet). Autosave is Phase 4.
 - Effects come in a fixed order (distortion → bitcrush → chorus → delay → reverb), one of each. A free-form
   effect rack would be more flexible; not needed yet.
 - Reverb and chorus come after the pan, so a hard-panned channel's reverb spreads to both sides (normal for a

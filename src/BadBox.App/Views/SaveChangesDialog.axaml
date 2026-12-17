@@ -1,0 +1,20 @@
+<!-- "Save changes before closing?" Uses the theme's colours like the main window. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="BadBox.App.Views.SaveChangesDialog"
+        Title="Unsaved changes"
+        Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BB.Panel.Background}"
+        Foreground="{DynamicResource BB.Text.Primary}">
+  <StackPanel Margin="22,20,22,18" Spacing="16">
+    <TextBlock Name="Question" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Text="If you don't save, your changes will be lost." TextWrapping="Wrap"
+               Foreground="{DynamicResource BB.Text.Secondary}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Name="SaveButton" Classes="accent" Content="Save…" IsDefault="True" MinWidth="90" />
+      <Button Name="DontSaveButton" Content="Don't save" MinWidth="90" />
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" MinWidth="90" />
+    </StackPanel>
+  </StackPanel>
+</Window>

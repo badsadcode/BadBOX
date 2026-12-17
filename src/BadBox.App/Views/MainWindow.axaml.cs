@@ -52,6 +52,7 @@ public partial class MainWindow : Window
 
     private int? _loopAnchor;
     private bool _shiftDown;
+    private bool _closeConfirmed; // set once the user has answered the "save changes?" question
 
     public MainWindow()
     {
@@ -78,12 +79,29 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnPreviewKeyUp, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => ViewModel?.ReleaseAllKeys(); // no stuck notes when switching windows
+        Closing += OnClosing;
 
         // Start with the middle of the keyboard in view rather than the top octave.
         Opened += (_, _) => RollScroller.Offset = new Vector(0, Roll.RowTop(84));
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>
+    /// With unsaved changes, closing is put on hold and the user is asked Save / Don't save / Cancel.
+    /// The question is async, so the close is cancelled first and repeated once the answer allows it.
+    /// </summary>
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_closeConfirmed || ViewModel is not { HasUnsavedChanges: true } vm)
+            return;
+        e.Cancel = true;
+        if (await vm.ConfirmDiscardChangesAsync())
+        {
+            _closeConfirmed = true;
+            Close();
+        }
+    }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
