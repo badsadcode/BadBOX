@@ -59,9 +59,10 @@ filter cuts the right frequencies, not that it sounds good.
 - [ ] `.badbox` file icon is ready in `art/icon-pack/optional`; needs an installer to register the file type
 - [ ] Next: a more professional-looking UI (to be planned together)
 
-## Phase 4: Input and output
+## Phase 4: Input and output ✅
 
-- [ ] MIDI keyboard input and recording
+- [x] MIDI keyboard input (Windows and macOS) and recording while playing (MIDI or computer keyboard),
+      quantized to the grid, latency-compensated, one undo step per take
 - [x] MIDI file import and export (Export → "MIDI file"; arrow next to Open → "Import MIDI file…")
 - [x] WAV export options: 16-bit (dithered), 24-bit, 32-bit float; 44.1–96 kHz; stems (one file per channel,
       equal length, skip the limiter so they sum exactly to the mix)

@@ -30,6 +30,11 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   Click the note names on the left to hear a pitch. Drawing into an empty bar creates a new pattern.
 - **Computer keyboard**: Z S X D C V G B H N J M play a piano octave, Q 2 W 3 E R 5 T 6 Y 7 U the one
   above; Page Up/Down change octave. With **Step input** on, what you play is written at the cursor.
+- **MIDI keyboard**: pick it in the list under the piano roll (Windows and macOS). It plays the selected
+  channel, with velocity.
+- **Recording**: switch on the red **record** button (Ctrl+R) and press Play: notes you play (MIDI or
+  computer keyboard) are written into the selected channel, snapped to the grid (**Quantize**), corrected
+  for audio latency. Each run is one undo step.
 - **Shortcuts**: the **?** button lists them all (copy/paste, transpose with arrows, Ctrl+D duplicate…).
   **Grid** sets the snap, including triplets.
 - **Side panel**: the selected channel's volume and pan, and its instrument, in tabs:
@@ -64,7 +69,7 @@ See [ROADMAP.md](ROADMAP.md) for where this is going.
 | `src/BadBox.Core` | Song model (song → channels → patterns → notes), instruments and presets, the `.badbox` JSON format | nothing |
 | `src/BadBox.Audio` | The synthesizer: oscillators, FM, filter, envelopes, effects, sequencer, WAV export. Pure C#, no platform code | Core |
 | `src/BadBox.Audio.OpenAL` | Real-time playback through OpenAL Soft (bundled for Win/Linux/macOS) | Audio |
-| `src/BadBox.Midi` | MIDI file import/export (DryWetMIDI) | Core |
+| `src/BadBox.Midi` | MIDI file import/export and MIDI keyboard input (DryWetMIDI) | Core |
 | `src/BadBox.App` | The Avalonia UI (MVVM with CommunityToolkit.Mvvm) | all of the above |
 | `tests/BadBox.Tests` | Unit tests, including checks that rendered audio has the right pitch | Core, Audio |
 | `tests/BadBox.App.Tests` | UI tests: drive the real window headlessly with simulated mouse and keyboard | App |

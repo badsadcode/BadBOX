@@ -40,9 +40,16 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     /// <param name="autosave">Crash protection; null (tests) = no autosave.</param>
     /// <param name="recent">Recent files list; null (tests) = not remembered.</param>
+    /// <param name="midi">MIDI keyboard input; null = none.</param>
     public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null,
-        AutosaveStore? autosave = null, RecentFiles? recent = null)
+        AutosaveStore? autosave = null, RecentFiles? recent = null, BadBox.Midi.IMidiKeyboard? midi = null)
     {
+        _midi = midi;
+        if (midi is not null)
+        {
+            midi.NoteOn += OnMidiNoteOn;
+            midi.NoteOff += OnMidiNoteOff;
+        }
         _engine = engine;
         _themes = themes;
         _dialogs = dialogs;
@@ -637,7 +644,14 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         }
     }
 
-    // ---- Computer keyboard: play and step input ------------------------------------------------
+    // ---- Playing notes: computer keyboard and MIDI keyboard -------------------------------------
+    //
+    // Every played note goes through NoteDown/NoteUp, whatever it came from. There it's heard, and depending
+    // on the mode also written: step input (stopped) writes at the cursor; recording (playing) writes where
+    // it was played. Keys are identified by a number so a release finds its note: computer keys use their
+    // key code, MIDI keys MidiKeyBase + pitch.
+
+    private const int MidiKeyBase = 100_000;
 
     private readonly HashSet<int> _heldKeys = [];
     private bool _insertedSinceAdvance;
@@ -649,31 +663,45 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     public string OctaveLabel => $"C{KeyboardOctave}";
 
-    /// <summary>When on, notes played on the computer keyboard are written at the cursor, which then moves on.</summary>
+    /// <summary>When on (and stopped), notes played are written at the cursor, which then moves on.</summary>
     [ObservableProperty] public partial bool StepInput { get; set; }
 
     [RelayCommand] private void OctaveUp() => KeyboardOctave = Math.Min(6, KeyboardOctave + 1);
     [RelayCommand] private void OctaveDown() => KeyboardOctave = Math.Max(1, KeyboardOctave - 1);
 
     /// <summary>A piano key on the computer keyboard went down. <paramref name="semitone"/> counts from the lower row's C.</summary>
-    public void KeyboardNoteDown(int key, int semitone)
+    public void KeyboardNoteDown(int key, int semitone) =>
+        NoteDown(key, (KeyboardOctave + 1) * 12 + semitone, velocity: 1);
+
+    public void KeyboardNoteUp(int key) => NoteUp(key);
+
+    /// <summary>A key on the MIDI keyboard went down (on the UI thread). Velocity 1–127.</summary>
+    public void MidiNoteDown(int pitch, int velocity) => NoteDown(MidiKeyBase + pitch, pitch, Math.Clamp(velocity / 127.0, 0.05, 1));
+
+    public void MidiNoteUp(int pitch) => NoteUp(MidiKeyBase + pitch);
+
+    private void NoteDown(int key, int pitch, double velocity)
     {
         if (SelectedCell is not { } cell || !_heldKeys.Add(key))
-            return; // ignore key repeat
-        int pitch = Math.Clamp((KeyboardOctave + 1) * 12 + semitone, PianoRollViewModel.LowestPitch, PianoRollViewModel.HighestPitch);
-        _engine.HoldNote(key, cell.Row.Channel, pitch);
-        if (StepInput && !IsPlaying)
+            return; // no channel, or key repeat
+        pitch = Math.Clamp(pitch, PianoRollViewModel.LowestPitch, PianoRollViewModel.HighestPitch);
+        _engine.HoldNote(key, cell.Row.Channel, pitch, velocity);
+
+        if (IsPlaying && IsRecording)
+            StartRecordedNote(key, cell.Row.Channel, pitch, velocity);
+        else if (StepInput && !IsPlaying)
         {
             Roll.InsertAtCursor(pitch); // keys held together land together: a chord
             _insertedSinceAdvance = true;
         }
     }
 
-    public void KeyboardNoteUp(int key)
+    private void NoteUp(int key)
     {
         if (!_heldKeys.Remove(key))
             return;
         _engine.ReleaseNote(key);
+        FinishRecordedNote(key);
         if (_heldKeys.Count == 0 && _insertedSinceAdvance)
         {
             _insertedSinceAdvance = false;
@@ -685,8 +713,128 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     public void ReleaseAllKeys()
     {
         foreach (int key in _heldKeys.ToList())
-            KeyboardNoteUp(key);
+            NoteUp(key);
     }
+
+    // ---- Recording -------------------------------------------------------------------------------
+
+    private sealed record HeldNote(Channel Channel, int Pitch, double Velocity, int StartTick);
+
+    private readonly Dictionary<int, HeldNote> _recording = [];
+    private int _takeId;
+
+    /// <summary>
+    /// Record mode: while the song plays, notes played on the selected channel are written into it.
+    /// Everything recorded in one go (one take) is one undo step.
+    /// </summary>
+    [ObservableProperty] public partial bool IsRecording { get; set; }
+
+    /// <summary>Snap recorded notes to the grid (start and length). Off keeps exactly what was played.</summary>
+    [ObservableProperty] public partial bool Quantize { get; set; } = true;
+
+    [RelayCommand] private void ToggleRecord() => IsRecording = !IsRecording;
+
+    partial void OnIsRecordingChanged(bool value)
+    {
+        if (value)
+        {
+            _takeId++;
+            StatusText = IsPlaying
+                ? "Recording: play notes on the selected channel."
+                : "Record is on: press Play and play notes on the selected channel.";
+        }
+        else
+            FinishAllRecordedNotes();
+    }
+
+    /// <summary>
+    /// Where in the song the player is right now, as they hear it: the audio thread's position minus the output
+    /// latency (the speakers lag the engine by a few buffers). Wraps around inside the loop.
+    /// </summary>
+    private int HeardTick()
+    {
+        int tick = _engine.CurrentTick;
+        if (tick < 0)
+            return Song.LoopStart * Song.TicksPerBar;
+        int loopStart = Song.LoopStart * Song.TicksPerBar, loopEnd = Song.LoopEnd * Song.TicksPerBar;
+        tick -= (int)Math.Round(_engine.LatencySeconds / Song.SecondsPerTick);
+        if (tick < loopStart)
+            tick += loopEnd - loopStart;
+        return Math.Clamp(tick, loopStart, loopEnd - 1);
+    }
+
+    private void StartRecordedNote(int key, Channel channel, int pitch, double velocity) =>
+        _recording[key] = new HeldNote(channel, pitch, velocity, HeardTick());
+
+    private void FinishRecordedNote(int key)
+    {
+        if (!_recording.Remove(key, out var held))
+            return;
+        int loopStart = Song.LoopStart * Song.TicksPerBar, loopEnd = Song.LoopEnd * Song.TicksPerBar;
+        int start = held.StartTick, end = HeardTick();
+        if (end <= start)
+            end = loopEnd; // the loop wrapped while the key was held: the note lasts to the loop's end
+
+        if (Quantize)
+        {
+            int grid = Song.GridTicks;
+            int length = Math.Max(grid, (int)Math.Round((double)(end - start) / grid) * grid);
+            start = (int)Math.Round((double)start / grid) * grid;
+            if (start >= loopEnd)
+                start = loopStart; // played just before the loop restarted: belongs at its start
+            end = start + length;
+        }
+
+        var channel = held.Channel;
+        int bar = Math.Min(start / Song.TicksPerBar, Song.BarCount - 1);
+        var note = new Note(held.Pitch, start - bar * Song.TicksPerBar, Math.Max(1, end - start), held.Velocity);
+        if (!Song.Channels.Contains(channel) || bar >= channel.Sequence.Length)
+            return; // the channel was deleted mid-take
+        EditChannel(channel, bar, "Record", () => EnsurePattern(channel, bar).Add(note), mergeKey: $"take {_takeId}");
+    }
+
+    private void FinishAllRecordedNotes()
+    {
+        foreach (int key in _recording.Keys.ToList())
+            FinishRecordedNote(key);
+    }
+
+    // ---- MIDI keyboard ---------------------------------------------------------------------------
+
+    private readonly BadBox.Midi.IMidiKeyboard? _midi;
+
+    public const string NoMidiDevice = "No MIDI keyboard";
+
+    /// <summary>MIDI inputs to choose from; the first entry means none.</summary>
+    [ObservableProperty] public partial IReadOnlyList<string> MidiDevices { get; private set; } = [NoMidiDevice];
+
+    [ObservableProperty] public partial string SelectedMidiDevice { get; set; } = NoMidiDevice;
+
+    /// <summary>Looks for connected MIDI keyboards again (when the list is opened: devices come and go).</summary>
+    public void RefreshMidiDevices()
+    {
+        if (_midi is null)
+            return;
+        var names = _midi.DeviceNames();
+        MidiDevices = [NoMidiDevice, .. names];
+        if (_midi.UnavailableReason is { } reason)
+            StatusText = reason;
+    }
+
+    partial void OnSelectedMidiDeviceChanged(string value)
+    {
+        if (_midi is null)
+            return;
+        if (value is null or NoMidiDevice)
+        {
+            _midi.Close();
+            return;
+        }
+        StatusText = _midi.Open(value, out string error) ? $"Listening to {value}." : error;
+    }
+
+    private void OnMidiNoteOn(int pitch, int velocity) => Dispatcher.UIThread.Post(() => MidiNoteDown(pitch, velocity));
+    private void OnMidiNoteOff(int pitch) => Dispatcher.UIThread.Post(() => MidiNoteUp(pitch));
 
     // ---- Shortcuts: routed to whichever area was used last ------------------------------------
 
@@ -903,6 +1051,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         if (IsPlaying)
         {
+            FinishAllRecordedNotes(); // notes still held when Stop is pressed end here
             _engine.Stop();
             _playheadTimer.Stop();
             IsPlaying = false;
@@ -911,6 +1060,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         }
         else
         {
+            _takeId++; // each run of the song is its own take (its own undo step)
             _engine.Play(Song);
             _playheadTimer.Start();
             IsPlaying = true;
@@ -1363,6 +1513,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         _playheadTimer.Stop();
         _autosaveTimer?.Stop();
         _autosave?.DeleteOwn(); // closing normally (the save question has been answered): nothing to recover
+        _midi?.Dispose();
         _themes.Changed -= OnThemeChanged;
         History.Changed -= OnHistoryChanged;
         _engine.Dispose();

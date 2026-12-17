@@ -41,6 +41,7 @@ public sealed unsafe class OpenAlOutput : IAudioOutput
     public string Name { get; }
     public int SampleRate => 44100;
     public bool IsPlaying => _running;
+    public double LatencySeconds => (double)BufferCount * BufferFrames / SampleRate;
 
     /// <summary>Opens the default audio device. Returns null and an explanation if that's not possible.</summary>
     public static OpenAlOutput? TryCreate(out string error)

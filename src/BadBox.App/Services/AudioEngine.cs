@@ -50,12 +50,15 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
         EnsureRunning();
     }
 
-    /// <summary>Starts a note held until <see cref="ReleaseNote"/> (playing on the computer keyboard).</summary>
-    public void HoldNote(int key, Channel channel, int pitch)
+    /// <summary>Starts a note held until <see cref="ReleaseNote"/> (computer keyboard or MIDI keyboard).</summary>
+    public void HoldNote(int key, Channel channel, int pitch, double velocity = 1)
     {
-        _mixer.HoldNote(key, channel.Instrument.Clone(), pitch, (float)channel.Volume, (float)channel.Pan);
+        _mixer.HoldNote(key, channel.Instrument.Clone(), pitch, (float)(channel.Volume * velocity), (float)channel.Pan);
         EnsureRunning();
     }
+
+    /// <summary>How far behind the audio thread the speakers are (see <see cref="IAudioOutput.LatencySeconds"/>).</summary>
+    public double LatencySeconds => output.LatencySeconds;
 
     public void ReleaseNote(int key) => _mixer.ReleaseNote(key);
 

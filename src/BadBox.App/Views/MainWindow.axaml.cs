@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         ("Ctrl+O, Ctrl+E", "Open, export WAV"),
         ("Z S X D C … / Q 2 W 3 E …", "Play notes (two octaves)"),
         ("Page Up / Down", "Keyboard octave"),
+        ("Ctrl+R", "Record on/off (records while playing)"),
         ("Click / Shift+click", "Select a note / add to selection"),
         ("Shift+drag", "Box-select notes"),
         ("Drag a note / its end", "Move / resize"),
@@ -71,6 +72,7 @@ public partial class MainWindow : Window
         recentMenu.Opening += (_, _) => FillRecentMenu(recentMenu);
         RecentButton.Flyout = recentMenu;
         FillShortcutList();
+        MidiDeviceBox.DropDownOpened += (_, _) => ViewModel?.RefreshMidiDevices(); // keyboards get plugged in later
 
         // Loop selection: press on a bar number, drag, release.
         BarStrip.PointerPressed += OnBarStripPressed;

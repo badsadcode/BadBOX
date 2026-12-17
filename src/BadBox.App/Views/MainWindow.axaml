@@ -22,6 +22,7 @@
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSongCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveSongAsCommand}" />
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewEmptySongCommand}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding ToggleRecordCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenSongCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportWavCommand}" />
   </Window.KeyBindings>
@@ -80,6 +81,14 @@
     <Style Selector="controls|ValueSlider:disabled">
       <Setter Property="Opacity" Value="0.35" />
     </Style>
+    <!-- Record: the universal red dot; when recording, the button lights up like other active toggles. -->
+    <Style Selector="ToggleButton#RecordButton Ellipse">
+      <Setter Property="Fill" Value="#FF4D5E" />
+    </Style>
+    <Style Selector="ToggleButton#RecordButton:checked Ellipse">
+      <Setter Property="Fill" Value="{DynamicResource BB.Accent.Foreground}" />
+    </Style>
+
     <!-- An icon followed by a label, inside a button. -->
     <Style Selector="StackPanel.iconText">
       <Setter Property="Orientation" Value="Horizontal" />
@@ -138,7 +147,11 @@
           </Panel>
         </Button>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="14,0,0,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
+          <ToggleButton Name="RecordButton" IsChecked="{Binding IsRecording}" Width="34" Height="34" CornerRadius="17" Padding="0"
+                        Margin="0,0,8,0" ToolTip.Tip="Record (Ctrl+R): while the song plays, notes you play are written into the selected channel">
+            <Ellipse Width="12" Height="12" />
+          </ToggleButton>
           <TextBlock Classes="label" Text="BPM" />
           <NumericUpDown Value="{Binding Tempo}" Minimum="20" Maximum="999" Increment="1"
                          FormatString="0" Width="118" />
@@ -370,8 +383,14 @@
               <TextBlock Classes="label" Text="KEY" Margin="0,0,8,0" />
               <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.KeyOptions}" SelectedItem="{Binding SelectedKey}"
                         Width="76" ToolTip.Tip="Key note of the song" />
-              <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:MainViewModel.ScaleOptions}" SelectedItem="{Binding SelectedScale}"
-                        Width="170" Margin="6,0,0,0" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0">
+                <ComboBox ItemsSource="{x:Static vm:MainViewModel.ScaleOptions}" SelectedItem="{Binding SelectedScale}"
+                          Width="160" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
+                <ComboBox Name="MidiDeviceBox" ItemsSource="{Binding MidiDevices}" SelectedItem="{Binding SelectedMidiDevice}"
+                          Width="170" Margin="10,0,0,0" ToolTip.Tip="Play (and record) with a MIDI keyboard" />
+                <ToggleButton IsChecked="{Binding Quantize}" Content="Quantize" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="Recorded notes snap to the grid" />
+              </StackPanel>
               <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
                             ToolTip.Tip="Play with Z S X D C V G B H N J M (and Q 2 W 3 E R 5 T 6 Y 7 U an octave up)">

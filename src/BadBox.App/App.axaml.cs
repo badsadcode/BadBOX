@@ -28,7 +28,7 @@ public partial class App : Application
             var engine = new AudioEngine(output);
             var window = new MainWindow();
             var viewModel = new MainViewModel(engine, Themes, new AvaloniaFileDialogs(window),
-                autosave: AutosaveStore.Default, recent: RecentFiles.Default);
+                autosave: AutosaveStore.Default, recent: RecentFiles.Default, midi: new BadBox.Midi.DryWetMidiKeyboard());
             window.DataContext = viewModel;
             window.Opened += async (_, _) => await viewModel.OfferRecoveryAsync();
             desktop.MainWindow = window;

@@ -12,6 +12,12 @@ public interface IAudioOutput : IDisposable
     int SampleRate { get; }
     bool IsPlaying { get; }
 
+    /// <summary>
+    /// Roughly how long between a sample being produced and being heard. Recording subtracts it, so notes
+    /// land where the player heard the beat, not where the engine was.
+    /// </summary>
+    double LatencySeconds => 0;
+
     void Start(ISampleSource source);
     void Stop();
 }

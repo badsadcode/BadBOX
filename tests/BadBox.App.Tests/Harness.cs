@@ -16,6 +16,7 @@ public sealed class CapturingOutput : IAudioOutput
     public string Name => "Test output";
     public int SampleRate => 44100;
     public bool IsPlaying => Source is not null;
+    public double LatencySeconds { get; set; }
     public void Start(ISampleSource source) => Source = source;
     public void Stop() => Source = null;
     public void Dispose() { }
@@ -41,11 +42,12 @@ public static class TopLevelFinder
 public sealed class Harness
 {
     /// <param name="dialogs">File pickers and questions; null = none (the app then never asks).</param>
-    public Harness(IFileDialogs? dialogs = null, AutosaveStore? autosave = null, RecentFiles? recent = null)
+    public Harness(IFileDialogs? dialogs = null, AutosaveStore? autosave = null, RecentFiles? recent = null,
+        BadBox.Midi.IMidiKeyboard? midi = null, double latencySeconds = 0)
     {
         var app = (App)Application.Current!;
-        Output = new CapturingOutput();
-        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs, autosave: autosave, recent: recent);
+        Output = new CapturingOutput { LatencySeconds = latencySeconds };
+        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs, autosave: autosave, recent: recent, midi: midi);
         Window = new MainWindow { DataContext = ViewModel, Width = 1360, Height = 880 };
         TopLevelFinder.Last = Window;
         Window.Show();

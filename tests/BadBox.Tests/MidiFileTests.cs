@@ -179,3 +179,21 @@ public class MidiFileTests
         Assert.ThrowsAny<Exception>(() => MidiFiles.Import(stream, "Bad"));
     }
 }
+
+public class MidiKeyboardTests
+{
+    [Fact]
+    public void Without_midi_support_the_keyboard_says_so_instead_of_crashing()
+    {
+        using var keyboard = new DryWetMidiKeyboard();
+
+        var names = keyboard.DeviceNames(); // on a machine without MIDI devices or support
+
+        if (names.Count == 0 && keyboard.UnavailableReason is null)
+            return; // supported, just nothing plugged in: fine too
+        Assert.Empty(names);
+        Assert.NotNull(keyboard.UnavailableReason);
+        Assert.False(keyboard.Open("Nothing", out string error));
+        Assert.NotEmpty(error);
+    }
+}
