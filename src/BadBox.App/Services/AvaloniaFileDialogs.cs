@@ -74,6 +74,34 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         return await new Views.QuestionDialog(title, message, yes, no).ShowDialog<bool?>(window);
     }
 
+    public async Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current)
+    {
+        if (owner is not Window window)
+            return null;
+        return await new Views.ExportDialog(current).ShowDialog<ExportOptions?>(window);
+    }
+
+    public async Task<IExportFolder?> PickExportFolderAsync()
+    {
+        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Export stems into folder",
+            AllowMultiple = false,
+        });
+        return folders.Count > 0 ? new StorageExportFolder(folders[0]) : null;
+    }
+
+    private sealed class StorageExportFolder(IStorageFolder folder) : IExportFolder
+    {
+        public string Name => folder.Name;
+
+        public async Task<Stream> CreateFileAsync(string fileName)
+        {
+            var file = await folder.CreateFileAsync(fileName) ?? throw new IOException($"Could not create {fileName}");
+            return await file.OpenWriteAsync();
+        }
+    }
+
     private sealed class StorageSongFile(IStorageFile file) : ISongFile
     {
         public string Name => file.Name;

@@ -45,6 +45,8 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   in the window title means unsaved changes. **Save** (Ctrl+S) writes to the song's file, asking where only
   the first time; **Save as** (Ctrl+Shift+S, or the arrow next to Save) picks a new file. The arrow next to
   **Open** lists recent songs.
+- **Export** (Ctrl+E): the whole song or stems (one WAV per channel), as 16-bit, 24-bit or 32-bit float,
+  at 44.1 to 96 kHz.
 - **Autosave**: unsaved work is copied every 30 seconds to BadBox's own app-data folder (never over your
   files; the status bar shows "Autosaved 14:32"). If BadBox closes unexpectedly, the next start offers it
   back. Closing normally removes the copy.

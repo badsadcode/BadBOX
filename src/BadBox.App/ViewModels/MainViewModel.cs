@@ -1103,24 +1103,71 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         OnPropertyChanged(nameof(WindowTitle));
     }
 
+    private ExportOptions _exportOptions = ExportOptions.Default; // remembered for the next export
+
+    /// <summary>Export (Ctrl+E): asks for options, then where, then renders in the background.</summary>
     [RelayCommand]
     private async Task ExportWav()
     {
-        if (_dialogs is null || await _dialogs.OpenWriteAsync(FileKind.Wav, Song.Name + ".wav") is not { } stream)
+        if (_dialogs is null || await _dialogs.AskExportOptionsAsync(_exportOptions) is not { } options)
             return;
+        _exportOptions = options;
+        var snapshot = SongSnapshot.From(Song); // taken here, so editing during the render is safe
         try
         {
-            StatusText = "Rendering…";
-            var snapshot = SongSnapshot.From(Song); // taken here, so editing during the render is safe
-            var samples = await Task.Run(() => SongRenderer.Render(snapshot));
-            await using (stream)
-                WavWriter.Write(stream, samples, SongRenderer.DefaultSampleRate, channels: 2);
-            StatusText = $"Exported {samples.Length / 2.0 / SongRenderer.DefaultSampleRate:0.0} s of stereo audio.";
+            if (options.Stems)
+                await ExportStemsAsync(snapshot, options);
+            else
+                await ExportMixAsync(snapshot, options);
         }
         catch (Exception ex)
         {
             StatusText = $"Export failed: {ex.Message}";
         }
+    }
+
+    private async Task ExportMixAsync(SongSnapshot snapshot, ExportOptions options)
+    {
+        if (await _dialogs!.OpenWriteAsync(FileKind.Wav, SafeFileName(Song.Name) + ".wav") is not { } stream)
+            return;
+        StatusText = "Rendering…";
+        var samples = await Task.Run(() => SongRenderer.Render(snapshot, options.SampleRate));
+        await using (stream)
+        {
+            if (stream.CanSeek)
+                stream.SetLength(0);
+            WavWriter.Write(stream, samples, options.SampleRate, 2, options.Format, dither: options.Format == WavFormat.Pcm16);
+        }
+        StatusText = $"Exported {samples.Length / 2.0 / options.SampleRate:0.0} s of audio.";
+    }
+
+    private async Task ExportStemsAsync(SongSnapshot snapshot, ExportOptions options)
+    {
+        if (await _dialogs!.PickExportFolderAsync() is not { } folder)
+            return;
+        var names = Song.Channels.Select(c => c.Name).ToList();
+        var stems = await Task.Run(() => SongRenderer.RenderStems(snapshot, options.SampleRate, (n, total, channel) =>
+            Dispatcher.UIThread.Post(() => StatusText = $"Rendering stem {n} of {total}: {names[channel]}…")));
+
+        foreach (var (channel, samples) in stems)
+        {
+            string fileName = $"{channel + 1:00} {SafeFileName(names[channel])}.wav";
+            await using var stream = await folder.CreateFileAsync(fileName);
+            if (stream.CanSeek)
+                stream.SetLength(0);
+            WavWriter.Write(stream, samples, options.SampleRate, 2, options.Format, dither: options.Format == WavFormat.Pcm16);
+        }
+        StatusText = $"Exported {stems.Count} stems to {folder.Name}.";
+    }
+
+    /// <summary>
+    /// A name that's safe as a file name on Windows, macOS and Linux (channel and song names are free text).
+    /// Checked against Windows' rules explicitly, since this may run (and be tested) on another system.
+    /// </summary>
+    public static string SafeFileName(string name)
+    {
+        var cleaned = new string([.. name.Select(c => "<>:\"/\\|?*".Contains(c) || char.IsControl(c) ? '_' : c)]).Trim().TrimEnd('.');
+        return cleaned.Length == 0 ? "Untitled" : cleaned;
     }
 
     /// <summary>The first song, at startup: nothing to undo back to.</summary>

@@ -14,7 +14,29 @@ public static class SongRenderer
     /// <remarks>Takes a snapshot first, so the song can be edited while a long render runs on another thread.</remarks>
     public static float[] Render(Song song, int sampleRate = DefaultSampleRate) => Render(SongSnapshot.From(song), sampleRate);
 
-    public static float[] Render(SongSnapshot song, int sampleRate = DefaultSampleRate)
+    public static float[] Render(SongSnapshot song, int sampleRate = DefaultSampleRate) => Render(song, sampleRate, limit: true);
+
+    /// <summary>
+    /// One stereo track per audible channel (respecting mute and solo), all padded to the same length so they
+    /// line up when imported elsewhere. Stems skip the master limiter, so together they add up exactly to the
+    /// mix (minus any limiting the full mix would get).
+    /// </summary>
+    /// <param name="progress">Called before each stem with (stem number, total stems, channel index).</param>
+    public static IReadOnlyList<(int ChannelIndex, float[] Samples)> RenderStems(SongSnapshot song, int sampleRate = DefaultSampleRate,
+        Action<int, int, int>? progress = null)
+    {
+        var audible = Enumerable.Range(0, song.Channels.Length).Where(i => song.Channels[i].Audible).ToList();
+        var stems = new List<(int, float[])>();
+        for (int n = 0; n < audible.Count; n++)
+        {
+            progress?.Invoke(n + 1, audible.Count, audible[n]);
+            stems.Add((audible[n], Render(song.WithOnlyChannel(audible[n]), sampleRate, limit: false)));
+        }
+        int length = stems.Count == 0 ? 0 : stems.Max(s => s.Item2.Length);
+        return [.. stems.Select(s => (s.Item1, s.Item2.Length == length ? s.Item2 : [.. s.Item2, .. new float[length - s.Item2.Length]]))];
+    }
+
+    private static float[] Render(SongSnapshot song, int sampleRate, bool limit)
     {
         const int blockFrames = 1024;
         var sequencer = new Sequencer(song, sampleRate, loop: false);
@@ -29,7 +51,7 @@ public static class SongRenderer
         for (int i = 0; i < songBlocks + maxTailBlocks; i++)
         {
             sequencer.Read(block);
-            master.Process(block, song.MasterVolume);
+            master.Process(block, song.MasterVolume, limit);
             output.AddRange(block);
             if (i >= songBlocks && sequencer.IsFinished)
                 break;

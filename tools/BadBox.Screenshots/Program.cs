@@ -41,6 +41,20 @@ foreach (var theme in app.Themes.All)
     Console.WriteLine(path);
 }
 
+// The export dialog, set to stems.
+{
+    app.Themes.Apply(app.Themes.All[0]);
+    var dialog = new ExportDialog(new BadBox.App.Services.ExportOptions(BadBox.Audio.WavFormat.Pcm24, 48000, true));
+    dialog.Show();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    string path = Path.Combine(outputDir, "badbox-export-dialog.png");
+    using (var frame = dialog.CaptureRenderedFrame())
+        frame?.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    dialog.Close();
+    Console.WriteLine(path);
+}
+
 // The "save changes?" dialog.
 {
     app.Themes.Apply(app.Themes.All[0]);

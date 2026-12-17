@@ -18,13 +18,23 @@ public sealed class MasterBus(int sampleRate)
     private readonly float _release = (float)Math.Exp(-1.0 / (0.15 * sampleRate));
     private float _envelope;
 
-    public void Process(Span<float> stereo, float masterVolume)
+    /// <param name="limit">
+    /// False skips the limiter and the final clamp: used for stems, so they add up exactly to the mix.
+    /// </param>
+    public void Process(Span<float> stereo, float masterVolume, bool limit = true)
     {
         float gain = Headroom * Math.Clamp(masterVolume, 0f, 1f);
         for (int i = 0; i + 1 < stereo.Length; i += 2)
         {
             float left = stereo[i] * gain;
             float right = stereo[i + 1] * gain;
+
+            if (!limit)
+            {
+                stereo[i] = left;
+                stereo[i + 1] = right;
+                continue;
+            }
 
             float peak = Math.Max(Math.Abs(left), Math.Abs(right));
             _envelope = Math.Max(peak, _envelope * _release);

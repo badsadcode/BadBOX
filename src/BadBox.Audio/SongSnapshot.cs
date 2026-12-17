@@ -51,6 +51,22 @@ public sealed class SongSnapshot
 
     public double SamplesPerTick(int sampleRate) => sampleRate * 60.0 / (Tempo * Song.TicksPerBeat);
 
+    /// <summary>The same song with only one channel audible (for rendering stems).</summary>
+    public SongSnapshot WithOnlyChannel(int index) => new()
+    {
+        Tempo = Tempo,
+        TicksPerBar = TicksPerBar,
+        BarCount = BarCount,
+        LoopStart = LoopStart,
+        LoopEnd = LoopEnd,
+        MasterVolume = MasterVolume,
+        Channels = [.. Channels.Select((c, i) => new ChannelSnapshot
+        {
+            Id = c.Id, Volume = c.Volume, Pan = c.Pan, Audible = i == index,
+            Instrument = c.Instrument, Patterns = c.Patterns, Sequence = c.Sequence,
+        })],
+    };
+
     /// <summary>Must be called on the thread that edits the song (the UI thread).</summary>
     public static SongSnapshot From(Song song)
     {

@@ -20,6 +20,21 @@ public interface ISongFile
     Task<Stream> OpenWriteAsync();
 }
 
+/// <summary>How to export: file format, sample rate, and one mixed file or one file per channel.</summary>
+public sealed record ExportOptions(BadBox.Audio.WavFormat Format, int SampleRate, bool Stems)
+{
+    public static ExportOptions Default { get; } = new(BadBox.Audio.WavFormat.Pcm16, 44100, Stems: false);
+}
+
+/// <summary>A folder the user picked to export stems into.</summary>
+public interface IExportFolder
+{
+    string Name { get; }
+
+    /// <summary>Creates (or replaces) a file in the folder and opens it for writing.</summary>
+    Task<Stream> CreateFileAsync(string fileName);
+}
+
 /// <summary>The answer to "save changes before closing?".</summary>
 public enum SaveChoice { Save, DontSave, Cancel }
 
@@ -43,6 +58,12 @@ public interface IFileDialogs
 
     /// <summary>A two-answer question: true for <paramref name="yes"/>, false for <paramref name="no"/>, null if closed with the X.</summary>
     Task<bool?> AskAsync(string title, string message, string yes, string no);
+
+    /// <summary>Shows the export options. Null if cancelled.</summary>
+    Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current);
+
+    /// <summary>Asks for a folder to export stems into. Null if cancelled.</summary>
+    Task<IExportFolder?> PickExportFolderAsync();
 
     /// <summary>Asks whether to save the changes to a song before it's closed or replaced.</summary>
     Task<SaveChoice> AskToSaveChangesAsync(string songName);

@@ -52,6 +52,13 @@ public sealed class FakeDialogs : IFileDialogs
     public Task<ISongFile?> SongFileFromPathAsync(string path) =>
         Task.FromResult<ISongFile?>(FilesByPath.TryGetValue(path, out var file) ? file : null);
 
+    public ExportOptions? ExportAnswer { get; set; }
+    public MemoryFolder? ExportFolder { get; set; }
+    public MemoryStream? LastWritten { get; private set; }
+
+    public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => Task.FromResult(ExportAnswer);
+    public Task<IExportFolder?> PickExportFolderAsync() => Task.FromResult<IExportFolder?>(ExportFolder);
+
     public Task<bool?> AskAsync(string title, string message, string yes, string no)
     {
         Questions.Add(message);
@@ -77,8 +84,13 @@ public sealed class FakeDialogs : IFileDialogs
         return Task.FromResult(Answer);
     }
 
-    public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
-        Task.FromResult<Stream?>(CancelFilePicker ? null : new MemoryStream());
+    public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null)
+    {
+        if (CancelFilePicker)
+            return Task.FromResult<Stream?>(null);
+        LastWritten = new MemoryStream();
+        return Task.FromResult<Stream?>(LastWritten);
+    }
 
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Task.FromResult<Stream?>(null);
 }
@@ -235,6 +247,8 @@ public sealed class AvaloniaFileDialogsForTest : IFileDialogs
     public Task<ISongFile?> PickSongToSaveAsync(string suggestedName) => Real.PickSongToSaveAsync(suggestedName);
     public Task<ISongFile?> SongFileFromPathAsync(string path) => Real.SongFileFromPathAsync(path);
     public Task<bool?> AskAsync(string title, string message, string yes, string no) => Real.AskAsync(title, message, yes, no);
+    public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => Real.AskExportOptionsAsync(current);
+    public Task<IExportFolder?> PickExportFolderAsync() => Real.PickExportFolderAsync();
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Real.OpenReadAsync(kind, startFolder);
     public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
         Real.OpenWriteAsync(kind, suggestedName, startFolder);
@@ -339,5 +353,24 @@ public class SaveAndSaveAsTests
         h.Pump();
 
         Assert.Equal(1, dialogs.SavePickerShown);
+    }
+}
+
+
+/// <summary>An export folder in memory: file name → bytes.</summary>
+public sealed class MemoryFolder : IExportFolder
+{
+    public string Name => "Stems";
+    public Dictionary<string, byte[]> Files { get; } = [];
+
+    public Task<Stream> CreateFileAsync(string fileName) => Task.FromResult<Stream>(new Capture(this, fileName));
+
+    private sealed class Capture(MemoryFolder folder, string name) : MemoryStream
+    {
+        protected override void Dispose(bool disposing)
+        {
+            folder.Files[name] = ToArray();
+            base.Dispose(disposing);
+        }
     }
 }
