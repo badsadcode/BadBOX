@@ -1,0 +1,63 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using BadBox.App.Controls;
+using BadBox.App.Services;
+using BadBox.App.ViewModels;
+using BadBox.App.Views;
+using BadBox.Audio;
+
+namespace BadBox.App.Tests;
+
+/// <summary>Pretends to be a sound card: keeps the source so tests can pull samples from it.</summary>
+public sealed class CapturingOutput : IAudioOutput
+{
+    public ISampleSource? Source { get; private set; }
+    public string Name => "Test output";
+    public int SampleRate => 44100;
+    public bool IsPlaying => Source is not null;
+    public void Start(ISampleSource source) => Source = source;
+    public void Stop() => Source = null;
+    public void Dispose() { }
+
+    /// <summary>Loudest sample in the next <paramref name="count"/> samples (0 if never started).</summary>
+    public float PullPeak(int count = 4096)
+    {
+        if (Source is null)
+            return 0;
+        var buffer = new float[count];
+        Source.Read(buffer);
+        return buffer.Max(Math.Abs);
+    }
+}
+
+/// <summary>A real MainWindow with a fresh demo song, shown headlessly.</summary>
+public sealed class Harness
+{
+    public Harness()
+    {
+        var app = (App)Application.Current!;
+        Output = new CapturingOutput();
+        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs: null);
+        Window = new MainWindow { DataContext = ViewModel, Width = 1280, Height = 820 };
+        Window.Show();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    public CapturingOutput Output { get; }
+    public MainViewModel ViewModel { get; }
+    public MainWindow Window { get; }
+    public PianoRoll Roll => Window.FindControl<PianoRoll>("Roll")!;
+
+    public SequenceCellViewModel Cell(int channel, int bar) => ViewModel.Channels[channel].Cells[bar];
+
+    /// <summary>Window coordinates of the centre of a piano roll grid cell.</summary>
+    public Point RollPoint(int pitch, int step)
+    {
+        double stepWidth = (Roll.Bounds.Width - PianoRoll.KeyWidth) / Roll.StepsPerBar;
+        var local = new Point(PianoRoll.KeyWidth + (step + 0.5) * stepWidth, PianoRoll.RowTop(pitch) + PianoRoll.RowHeight / 2);
+        return Roll.TranslatePoint(local, Window)!.Value;
+    }
+
+    public void Pump() => Dispatcher.UIThread.RunJobs();
+}

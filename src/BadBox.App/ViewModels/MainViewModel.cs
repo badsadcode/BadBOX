@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _themes.Changed += OnThemeChanged;
         SelectedTheme = themes.Current;
         _playheadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
+        History.Changed += OnHistoryChanged;
 
         StatusText = engine.HasDevice
             ? "Click a box in the sequence to edit that bar. Click the grid to add notes, click a note to remove it."
@@ -34,6 +35,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     public Song Song { get; private set; } = null!;
+    public UndoHistory History { get; } = new();
     public ObservableCollection<ChannelRowViewModel> Channels { get; } = [];
     public ObservableCollection<BarHeaderViewModel> Bars { get; } = [];
     public IReadOnlyList<ThemeInfo> Themes => _themes.All;
@@ -65,9 +67,21 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         get => (decimal)Song.Tempo;
         set
         {
-            Song.Tempo = Math.Clamp((double)(value ?? 120), 20, 999);
-            OnPropertyChanged();
+            double from = Song.Tempo;
+            double to = Math.Clamp((double)(value ?? 120), 20, 999);
+            if (to == from)
+                return;
+            SetTempo(to);
+            // Clicking the arrows a few times in a row is one undo step.
+            History.Push("Change tempo", () => SetTempo(from), () => SetTempo(to),
+                mergeKey: "tempo", mergeWindow: TimeSpan.FromSeconds(1.5));
         }
+    }
+
+    private void SetTempo(double bpm)
+    {
+        Song.Tempo = bpm;
+        OnPropertyChanged(nameof(Tempo));
     }
 
     public int StepsPerBar => Song.StepsPerBar;
@@ -82,10 +96,15 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         get => SelectedCell?.Row.Channel.Instrument.Waveform ?? Waveform.Square;
         set
         {
-            if (SelectedCell is null)
+            if (SelectedCell is not { } cell || value == SelectedWaveform)
                 return;
-            SelectedCell.Row.Channel.Instrument.Waveform = value;
+            var instrument = cell.Row.Channel.Instrument;
+            var from = instrument.Waveform;
+            instrument.Waveform = value;
             OnPropertyChanged();
+            History.Push("Change waveform",
+                () => { instrument.Waveform = from; ShowEdit(cell); },
+                () => { instrument.Waveform = value; ShowEdit(cell); });
         }
     }
 
@@ -100,19 +119,28 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         RefreshSelectedNotes();
     }
 
-    /// <summary>Scroll wheel / buttons: step the selected cell's pattern number. Going past the last pattern creates a new empty one.</summary>
+    /// <summary>Scroll wheel / buttons: step a cell's pattern number. Going past the last pattern creates a new empty one.</summary>
     public void ChangePattern(SequenceCellViewModel cell, int delta)
     {
         var channel = cell.Row.Channel;
-        int number = Math.Clamp(cell.PatternNumber + delta, 0, channel.Patterns.Count + 1);
-        if (number > channel.Patterns.Count)
+        int from = cell.PatternNumber;
+        int to = Math.Clamp(from + delta, 0, channel.Patterns.Count + 1);
+        if (to == from)
+            return;
+        // A newly created pattern stays in the list on undo: harmless, and it keeps pattern numbers stable.
+        if (to > channel.Patterns.Count)
             channel.Patterns.Add(new Pattern());
+        SetPatternNumber(cell, to);
+        // A quick flurry of scroll-wheel clicks on one cell is a single undo step.
+        History.Push("Change pattern", () => SetPatternNumber(cell, from), () => SetPatternNumber(cell, to),
+            mergeKey: $"pattern {cell.Row.Index}:{cell.Bar}", mergeWindow: TimeSpan.FromSeconds(1));
+    }
+
+    private void SetPatternNumber(SequenceCellViewModel cell, int number)
+    {
         cell.PatternNumber = number;
         if (cell == SelectedCell)
-        {
-            OnPropertyChanged(nameof(PatternLabel));
-            RefreshSelectedNotes();
-        }
+            ShowEdit(cell);
     }
 
     [RelayCommand] private void NextPattern() { if (SelectedCell is { } c) ChangePattern(c, +1); }
@@ -120,41 +148,111 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     // ---- Note editing (called by the piano roll) -------------------------------------------
 
+    // Identifies the current "add a note and drag it longer" gesture, so the whole gesture undoes in one go.
+    private int _gesture;
+
     public void AddNote(Note note)
     {
-        EnsureSelectedPattern()?.Add(note);
-        RefreshSelectedNotes();
+        if (SelectedCell is not { } cell)
+            return;
+        int numberBefore = cell.PatternNumber;
+        var pattern = EnsurePattern(cell);
+        int numberAfter = cell.PatternNumber;
+
+        pattern.Add(note);
+        ShowEdit(cell);
+        Preview(cell, note);
+
+        History.Push("Add note",
+            () => { pattern.Remove(note); cell.PatternNumber = numberBefore; ShowEdit(cell); },
+            () => { cell.PatternNumber = numberAfter; pattern.Add(note); ShowEdit(cell); },
+            mergeKey: $"note gesture {++_gesture}");
     }
 
     public void RemoveNote(Note note)
     {
-        SelectedPattern?.Remove(note);
-        RefreshSelectedNotes();
+        if (SelectedCell is not { } cell || PatternOf(cell) is not { } pattern || !pattern.Remove(note))
+            return;
+        ShowEdit(cell);
+        History.Push("Delete note",
+            () => { pattern.Add(note); ShowEdit(cell); },
+            () => { pattern.Remove(note); ShowEdit(cell); });
     }
 
     public void ResizeNote(Note oldNote, Note newNote)
     {
-        SelectedPattern?.Replace(oldNote, newNote);
-        RefreshSelectedNotes();
+        if (SelectedCell is not { } cell || PatternOf(cell) is not { } pattern)
+            return;
+        pattern.Replace(oldNote, newNote);
+        ShowEdit(cell);
+        History.Push("Resize note",
+            () => { pattern.Replace(newNote, oldNote); ShowEdit(cell); },
+            () => { pattern.Replace(oldNote, newNote); ShowEdit(cell); },
+            mergeKey: $"note gesture {_gesture}");
     }
 
-    private Pattern? SelectedPattern => SelectedCell is { } cell ? cell.Row.Channel.PatternAt(cell.Bar) : null;
+    /// <summary>Plays a pitch on the selected channel's instrument, e.g. when the keyboard column is clicked.</summary>
+    public void Audition(int pitch)
+    {
+        if (SelectedCell is { } cell)
+            Preview(cell, new Note(pitch, 0, 2));
+    }
+
+    private void Preview(SequenceCellViewModel cell, Note note)
+    {
+        // As long as the note, within limits: very short is hard to hear, very long gets annoying.
+        double seconds = Math.Clamp(note.Length * Song.SecondsPerStep, 0.12, 0.6);
+        _engine.Preview(cell.Row.Channel.Instrument, note.Pitch, seconds);
+    }
+
+    private static Pattern? PatternOf(SequenceCellViewModel cell) => cell.Row.Channel.PatternAt(cell.Bar);
 
     /// <summary>Drawing into an empty bar gives it a brand-new pattern, so you can just start drawing.</summary>
-    private Pattern? EnsureSelectedPattern()
+    private static Pattern EnsurePattern(SequenceCellViewModel cell)
     {
-        if (SelectedCell is not { } cell)
-            return null;
-        if (SelectedPattern is null)
-        {
-            cell.Row.Channel.Patterns.Add(new Pattern());
-            cell.PatternNumber = cell.Row.Channel.Patterns.Count;
-            OnPropertyChanged(nameof(PatternLabel));
-        }
-        return SelectedPattern;
+        if (PatternOf(cell) is { } existing)
+            return existing;
+        cell.Row.Channel.Patterns.Add(new Pattern());
+        cell.PatternNumber = cell.Row.Channel.Patterns.Count;
+        return PatternOf(cell)!;
     }
 
-    private void RefreshSelectedNotes() => SelectedNotes = SelectedPattern?.Notes ?? ImmutableArray<Note>.Empty;
+    /// <summary>Brings an edited cell into view (selects it) and refreshes everything shown for it.</summary>
+    private void ShowEdit(SequenceCellViewModel cell)
+    {
+        if (cell != SelectedCell)
+        {
+            SelectCell(cell);
+            return;
+        }
+        RefreshSelectedNotes();
+        OnPropertyChanged(nameof(PatternLabel));
+        OnPropertyChanged(nameof(SelectedWaveform));
+    }
+
+    private void RefreshSelectedNotes() =>
+        SelectedNotes = SelectedCell is { } cell && PatternOf(cell) is { } pattern ? pattern.Notes : ImmutableArray<Note>.Empty;
+
+    // ---- Undo -----------------------------------------------------------------------------
+
+    public string UndoTip => History.NextUndoName is { } name ? $"Undo {name.ToLowerInvariant()} (Ctrl+Z)" : "Nothing to undo";
+    public string RedoTip => History.NextRedoName is { } name ? $"Redo {name.ToLowerInvariant()} (Ctrl+Y)" : "Nothing to redo";
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => History.Undo();
+    private bool CanUndo() => History.CanUndo;
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => History.Redo();
+    private bool CanRedo() => History.CanRedo;
+
+    private void OnHistoryChanged()
+    {
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(UndoTip));
+        OnPropertyChanged(nameof(RedoTip));
+    }
 
     // ---- Transport ------------------------------------------------------------------------
 
@@ -272,6 +370,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Tempo));
         OnPropertyChanged(nameof(StepsPerBar));
         OnPropertyChanged(nameof(StepsPerBeat));
+        History.Clear(); // undo steps point at the old song's objects
         if (Channels.Count > 0)
             SelectCell(Channels[0].Cells[0]);
     }
@@ -295,6 +394,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     {
         _playheadTimer.Stop();
         _themes.Changed -= OnThemeChanged;
+        History.Changed -= OnHistoryChanged;
         _engine.Dispose();
     }
 }

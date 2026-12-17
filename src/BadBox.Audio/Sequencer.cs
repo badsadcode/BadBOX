@@ -13,9 +13,6 @@ public sealed class Sequencer : ISampleSource
 {
     private const int MaxVoices = 64;
 
-    /// <summary>Overall gain before the soft clipper, so four loud channels don't distort.</summary>
-    private const float MasterGain = 0.35f;
-
     private readonly Song _song;
     private readonly List<Voice> _voices = new(MaxVoices);
     private double _samplesUntilNextStep;
@@ -59,8 +56,7 @@ public sealed class Sequencer : ISampleSource
                     _voices.RemoveAt(v);
             }
 
-            // tanh soft-clips: quiet signals pass unchanged, loud peaks are rounded off instead of cracking.
-            buffer[i] = MathF.Tanh(mix * MasterGain);
+            buffer[i] = Mixing.Master(mix);
         }
     }
 
@@ -90,7 +86,7 @@ public sealed class Sequencer : ISampleSource
                 if (note.Start != stepInBar || _voices.Count >= MaxVoices)
                     continue;
                 // Snapshot the instrument at note start; edits apply from the next note on.
-                _voices.Add(new Voice(channel, channel.Instrument, note.Pitch, note.Length * samplesPerStep, SampleRate));
+                _voices.Add(new Voice(channel.Instrument, note.Pitch, note.Length * samplesPerStep, SampleRate));
             }
         }
     }

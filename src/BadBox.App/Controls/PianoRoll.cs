@@ -14,7 +14,8 @@ namespace BadBox.App.Controls;
 /// <remarks>
 /// The control never changes the pattern itself. It raises <see cref="NoteAdded"/>, <see cref="NoteRemoved"/>
 /// and <see cref="NoteResized"/>; whoever owns the song applies the change and hands back new <see cref="Notes"/>.
-/// Mouse: click empty cell = add note (drag right to lengthen), click a note = delete it.
+/// Mouse: click empty cell = add note (drag right to lengthen), click a note = delete it,
+/// click the keyboard column on the left = hear that pitch (<see cref="PitchAuditioned"/>).
 /// </remarks>
 public sealed class PianoRoll : Control
 {
@@ -63,6 +64,7 @@ public sealed class PianoRoll : Control
     public event Action<Note>? NoteAdded;
     public event Action<Note>? NoteRemoved;
     public event Action<Note, Note>? NoteResized;
+    public event Action<int>? PitchAuditioned;
 
     public ImmutableArray<Note> Notes { get => GetValue(NotesProperty); set => SetValue(NotesProperty, value); }
     public int StepsPerBar { get => GetValue(StepsPerBarProperty); set => SetValue(StepsPerBarProperty, value); }
@@ -155,7 +157,13 @@ public sealed class PianoRoll : Control
         var position = e.GetPosition(this);
         int step = StepAt(position.X);
         int pitch = PitchAt(position.Y);
-        if (position.X < KeyWidth || step < 0 || step >= StepsPerBar || pitch < LowestPitch || pitch > HighestPitch)
+        if (position.X < KeyWidth && pitch >= LowestPitch && pitch <= HighestPitch)
+        {
+            PitchAuditioned?.Invoke(pitch);
+            e.Handled = true;
+            return;
+        }
+        if (step < 0 || step >= StepsPerBar || pitch < LowestPitch || pitch > HighestPitch)
             return;
 
         e.Handled = true;

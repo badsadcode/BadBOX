@@ -19,9 +19,8 @@ internal sealed class Voice
     private ushort _lfsr = 0x7FFF;
     private float _noiseValue = 1f;
 
-    public Voice(Channel channel, Instrument instrument, int pitch, long lengthSamples, int sampleRate)
+    public Voice(Instrument instrument, int pitch, long lengthSamples, int sampleRate)
     {
-        Channel = channel;
         _waveform = instrument.Waveform;
         _gain = (float)(instrument.Volume);
         _envelope = new EnvelopeGenerator(instrument.Envelope, sampleRate);
@@ -33,7 +32,6 @@ internal sealed class Voice
         _dt = frequency / sampleRate;
     }
 
-    public Channel Channel { get; }
     public bool IsFinished => _envelope.IsDone;
 
     public float Next()

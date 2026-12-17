@@ -7,13 +7,13 @@ namespace BadBox.Audio.OpenAL;
 /// filled from the <see cref="ISampleSource"/>; OpenAL plays them back-to-back.
 /// </summary>
 /// <remarks>
-/// Latency is roughly BufferCount × BufferSamples / SampleRate (~93 ms with the defaults). That's fine
-/// for playback; live keyboard input may want smaller buffers later.
+/// Latency is roughly BufferCount × BufferSamples / SampleRate (~46 ms with the defaults): short enough
+/// that note previews feel immediate, long enough to survive the pump thread waking up late.
 /// </remarks>
 public sealed unsafe class OpenAlOutput : IAudioOutput
 {
     private const int BufferCount = 4;
-    private const int BufferSamples = 1024;
+    private const int BufferSamples = 512;
 
     private readonly ALContext _alc;
     private readonly AL _al;

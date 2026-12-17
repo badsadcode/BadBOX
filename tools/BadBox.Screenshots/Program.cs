@@ -27,6 +27,7 @@ foreach (var theme in app.Themes.All)
     vm.SelectCell(vm.Channels[0].Cells[1]);
     vm.ShowPlayingBar(1);
     vm.PlayheadStep = 6;
+    vm.AddNote(new BadBox.Core.Note(84, 14, 2)); // so Undo shows as enabled
 
     var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
     window.Show();
