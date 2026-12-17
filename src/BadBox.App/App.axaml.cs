@@ -27,8 +27,10 @@ public partial class App : Application
             IAudioOutput output = (IAudioOutput?)OpenAlOutput.TryCreate(out string error) ?? new NullAudioOutput(error);
             var engine = new AudioEngine(output);
             var window = new MainWindow();
-            var viewModel = new MainViewModel(engine, Themes, new AvaloniaFileDialogs(window));
+            var viewModel = new MainViewModel(engine, Themes, new AvaloniaFileDialogs(window),
+                autosave: AutosaveStore.Default, recent: RecentFiles.Default);
             window.DataContext = viewModel;
+            window.Opened += async (_, _) => await viewModel.OfferRecoveryAsync();
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => viewModel.Dispose();
         }

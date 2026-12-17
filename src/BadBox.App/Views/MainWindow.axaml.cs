@@ -67,6 +67,9 @@ public partial class MainWindow : Window
         var presetMenu = new MenuFlyout();
         presetMenu.Opening += (_, _) => FillPresetMenu(presetMenu);
         PresetButton.Flyout = presetMenu;
+        var recentMenu = new MenuFlyout();
+        recentMenu.Opening += (_, _) => FillRecentMenu(recentMenu);
+        RecentButton.Flyout = recentMenu;
         FillShortcutList();
 
         // Loop selection: press on a bar number, drag, release.
@@ -179,6 +182,28 @@ public partial class MainWindow : Window
             ShortcutList.Children.Add(keys);
             ShortcutList.Children.Add(action);
         }
+    }
+
+    private void FillRecentMenu(MenuFlyout menu)
+    {
+        menu.Items.Clear();
+        if (ViewModel is not { } vm)
+            return;
+        var paths = vm.RecentFilePaths;
+        if (paths.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = "No recent songs yet", IsEnabled = false });
+            return;
+        }
+        foreach (var path in paths)
+        {
+            var item = new MenuItem { Header = System.IO.Path.GetFileNameWithoutExtension(path) };
+            ToolTip.SetTip(item, path);
+            item.Click += async (_, _) => await vm.OpenRecentAsync(path);
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = "Clear this list", Command = vm.ClearRecentFilesCommand });
     }
 
     private void FillPresetMenu(MenuFlyout menu)

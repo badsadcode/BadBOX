@@ -43,7 +43,11 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
 - **New** (Ctrl+N) starts an empty song with a lead, bass and drums ready, or the demo. New and Open are
   undoable, and if the current song has unsaved changes they ask first (closing the window too). A "•"
   in the window title means unsaved changes. **Save** (Ctrl+S) writes to the song's file, asking where only
-  the first time; **Save as** (Ctrl+Shift+S, or the arrow next to Save) picks a new file.
+  the first time; **Save as** (Ctrl+Shift+S, or the arrow next to Save) picks a new file. The arrow next to
+  **Open** lists recent songs.
+- **Autosave**: unsaved work is copied every 30 seconds to BadBox's own app-data folder (never over your
+  files; the status bar shows "Autosaved 14:32"). If BadBox closes unexpectedly, the next start offers it
+  back. Closing normally removes the copy.
 - **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
   what changed so you can see it.
 

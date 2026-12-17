@@ -38,12 +38,22 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     private readonly DispatcherTimer _playheadTimer;
     private int _playingBar = -1;
 
-    public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null)
+    /// <param name="autosave">Crash protection; null (tests) = no autosave.</param>
+    /// <param name="recent">Recent files list; null (tests) = not remembered.</param>
+    public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null,
+        AutosaveStore? autosave = null, RecentFiles? recent = null)
     {
         _engine = engine;
         _themes = themes;
         _dialogs = dialogs;
         _presets = presets ?? PresetStore.Default;
+        _autosave = autosave;
+        _recent = recent;
+        if (autosave is not null)
+        {
+            _autosaveTimer = new DispatcherTimer(AutosaveInterval, DispatcherPriority.Background, (_, _) => AutosaveNow());
+            _autosaveTimer.Start();
+        }
         _themes.Changed += OnThemeChanged;
         SelectedTheme = themes.Current;
         _playheadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
@@ -870,6 +880,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     private void OnHistoryChanged()
     {
+        _editVersion++;
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(WindowTitle));
         UndoCommand.NotifyCanExecuteChanged();
@@ -937,6 +948,31 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         if (_dialogs is null || !await ConfirmDiscardChangesAsync() || await _dialogs.PickSongToOpenAsync() is not { } file)
             return;
+        await OpenFileAsync(file);
+    }
+
+    /// <summary>Opens a song from the recent files list.</summary>
+    public async Task OpenRecentAsync(string path)
+    {
+        if (_dialogs is null || !await ConfirmDiscardChangesAsync())
+            return;
+        if (await _dialogs.SongFileFromPathAsync(path) is not { } file)
+        {
+            _recent?.Remove(path);
+            StatusText = $"Can't find {Path.GetFileName(path)} any more; removed it from the recent list.";
+            return;
+        }
+        await OpenFileAsync(file);
+    }
+
+    /// <summary>Recent songs (full paths, newest first).</summary>
+    public IReadOnlyList<string> RecentFilePaths => _recent?.List() ?? [];
+
+    [RelayCommand]
+    private void ClearRecentFiles() => _recent?.Clear();
+
+    private async Task OpenFileAsync(ISongFile file)
+    {
         try
         {
             Song loaded;
@@ -945,12 +981,19 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             _files.AddOrUpdate(loaded, file);
             ReplaceSong(loaded, "Open song");
             MarkSaved(); // just opened: matches the file
+            Remember(file);
             StatusText = $"Opened {file.Name}.";
         }
         catch (Exception ex)
         {
             StatusText = $"Could not open that file: {ex.Message}";
         }
+    }
+
+    private void Remember(ISongFile file)
+    {
+        if (file.LocalPath is { } path)
+            _recent?.Add(path);
     }
 
     // Which file each song was opened from or saved to. Per song, so undoing New brings back the old song's
@@ -1001,6 +1044,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             }
             StatusText = $"Saved {file.Name}.";
             MarkSaved();
+            Remember(file);
             return true;
         }
         catch (Exception ex)
@@ -1027,6 +1071,8 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     /// <summary>The current state now matches what's on disk (after saving or opening).</summary>
     private void MarkSaved()
     {
+        _autosave?.DeleteOwn(); // the song is safe on disk: nothing to recover
+        _autosavedVersion = _editVersion;
         _savedStateId = History.StateId;
         _changedOutsideHistory = false;
         OnPropertyChanged(nameof(HasUnsavedChanges));
@@ -1051,6 +1097,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     private void MarkChangedOutsideHistory()
     {
+        _editVersion++;
         _changedOutsideHistory = true;
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(WindowTitle));
@@ -1143,9 +1190,95 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         OnPropertyChanged(nameof(SelectedChannelBrush));
     }
 
+    // ---- Autosave and crash recovery -----------------------------------------------------------
+
+    public static readonly TimeSpan AutosaveInterval = TimeSpan.FromSeconds(30);
+
+    private readonly AutosaveStore? _autosave;
+    private readonly RecentFiles? _recent;
+    private readonly DispatcherTimer? _autosaveTimer;
+    private long _editVersion;      // goes up with every change, saved or not
+    private long _autosavedVersion; // the version the current autosave holds
+
+    /// <summary>"Autosaved 14:32" in the status bar, so you can see it's working.</summary>
+    [ObservableProperty] public partial string AutosaveStatus { get; private set; } = "";
+
+    /// <summary>
+    /// Writes the unsaved song to the autosave folder if it changed since the last autosave. Called every
+    /// <see cref="AutosaveInterval"/>. With nothing unsaved, removes the autosave instead.
+    /// </summary>
+    public void AutosaveNow(DateTime? nowUtc = null)
+    {
+        if (_autosave is null || _editVersion == _autosavedVersion)
+            return;
+        _autosavedVersion = _editVersion;
+        if (!HasUnsavedChanges)
+        {
+            _autosave.DeleteOwn();
+            return;
+        }
+        try
+        {
+            var now = nowUtc ?? DateTime.UtcNow;
+            _autosave.Write(SongSerializer.ToJson(Song), Song.Name, CurrentFile?.LocalPath, now);
+            AutosaveStatus = $"Autosaved {now.ToLocalTime():HH:mm}";
+        }
+        catch (Exception ex)
+        {
+            AutosaveStatus = "Autosave failed";
+            StatusText = $"Autosave failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// At startup: if a BadBox crashed (or the power went) with unsaved work, offers it back. Restore loads it
+    /// as unsaved changes (saving goes to the original file if it had one); Delete removes it; closing the
+    /// question with the X keeps it for next time.
+    /// </summary>
+    public async Task OfferRecoveryAsync()
+    {
+        if (_autosave is null || _dialogs is null)
+            return;
+        var abandoned = _autosave.FindAbandoned();
+        if (abandoned.Count == 0)
+            return;
+        var newest = abandoned[0];
+        int older = abandoned.Count - 1;
+
+        string when = newest.Info.SavedUtc.ToLocalTime().ToString("d MMM, HH:mm");
+        bool? restore = await _dialogs.AskAsync("Restore unsaved work?",
+            $"BadBox didn't close normally last time. There's an autosave of \"{newest.Info.SongName}\" from {when}.",
+            "Restore", "Delete it");
+        if (restore is null)
+            return;
+
+        if (restore == true)
+        {
+            try
+            {
+                var song = SongSerializer.FromJson(await File.ReadAllTextAsync(newest.SongPath));
+                if (newest.Info.OriginalPath is { } path && await _dialogs.SongFileFromPathAsync(path) is { } original)
+                    _files.AddOrUpdate(song, original);
+                ReplaceSong(song, "Restore autosave");
+                MarkChangedOutsideHistory(); // it's unsaved work: show the dot, ask before closing, keep autosaving
+                StatusText = $"Restored \"{song.Name}\" from {when}. Save it to keep it.";
+            }
+            catch (Exception ex)
+            {
+                StatusText = $"Couldn't restore the autosave ({ex.Message}). It's kept in {_autosave.Folder}.";
+                return;
+            }
+        }
+        AutosaveStore.Delete(newest);
+        if (older > 0)
+            StatusText += $" {older} older autosave(s) will be offered next time.";
+    }
+
     public void Dispose()
     {
         _playheadTimer.Stop();
+        _autosaveTimer?.Stop();
+        _autosave?.DeleteOwn(); // closing normally (the save question has been answered): nothing to recover
         _themes.Changed -= OnThemeChanged;
         History.Changed -= OnHistoryChanged;
         _engine.Dispose();

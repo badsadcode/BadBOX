@@ -64,7 +64,8 @@ filter cuts the right frequencies, not that it sounds good.
 - [ ] MIDI keyboard input and recording
 - [ ] MIDI file import and export
 - [ ] WAV export options: 24-bit, sample rate, per-channel stems
-- [ ] Autosave and crash recovery, recent files
+- [x] Autosave (every 30 s, to app data, never over your files) and crash recovery at the next start
+- [x] Recent files (arrow next to Open)
 
 ## Phase 5: Later
 

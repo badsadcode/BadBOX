@@ -176,9 +176,14 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
-          <Button Command="{Binding OpenSongCommand}" ToolTip.Tip="Open a song (Ctrl+O)">
-            <StackPanel Classes="iconText"><controls:Icon Kind="open" /><TextBlock Text="Open" /></StackPanel>
-          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Command="{Binding OpenSongCommand}" CornerRadius="6,0,0,6" ToolTip.Tip="Open a song (Ctrl+O)">
+              <StackPanel Classes="iconText"><controls:Icon Kind="open" /><TextBlock Text="Open" /></StackPanel>
+            </Button>
+            <Button Name="RecentButton" Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Recent songs">
+              <controls:Icon Kind="chevron-down" Width="14" Height="14" />
+            </Button>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="2">
             <Button Command="{Binding SaveSongCommand}" CornerRadius="6,0,0,6"
                     ToolTip.Tip="Save (Ctrl+S). The first time it asks where.">
@@ -647,7 +652,11 @@
     <!-- ===== Status bar ===== -->
     <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="16,0,16,6">
       <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
-      <TextBlock Grid.Column="1" Text="{Binding AudioOutputName}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+        <TextBlock Text="{Binding AutosaveStatus}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12"
+                   ToolTip.Tip="Unsaved work is copied every 30 seconds and offered back if BadBox closes unexpectedly" />
+        <TextBlock Text="{Binding AudioOutputName}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
+      </StackPanel>
     </Grid>
   </Grid>
 </Window>

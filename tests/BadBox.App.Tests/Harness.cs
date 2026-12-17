@@ -41,11 +41,11 @@ public static class TopLevelFinder
 public sealed class Harness
 {
     /// <param name="dialogs">File pickers and questions; null = none (the app then never asks).</param>
-    public Harness(IFileDialogs? dialogs = null)
+    public Harness(IFileDialogs? dialogs = null, AutosaveStore? autosave = null, RecentFiles? recent = null)
     {
         var app = (App)Application.Current!;
         Output = new CapturingOutput();
-        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs);
+        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs, autosave: autosave, recent: recent);
         Window = new MainWindow { DataContext = ViewModel, Width = 1360, Height = 880 };
         TopLevelFinder.Last = Window;
         Window.Show();

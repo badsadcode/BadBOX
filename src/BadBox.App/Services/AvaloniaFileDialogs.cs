@@ -59,9 +59,25 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         return file is null ? null : new StorageSongFile(file);
     }
 
+    public async Task<ISongFile?> SongFileFromPathAsync(string path)
+    {
+        if (!File.Exists(path))
+            return null;
+        var file = await owner.StorageProvider.TryGetFileFromPathAsync(path);
+        return file is null ? null : new StorageSongFile(file);
+    }
+
+    public async Task<bool?> AskAsync(string title, string message, string yes, string no)
+    {
+        if (owner is not Window window)
+            return null;
+        return await new Views.QuestionDialog(title, message, yes, no).ShowDialog<bool?>(window);
+    }
+
     private sealed class StorageSongFile(IStorageFile file) : ISongFile
     {
         public string Name => file.Name;
+        public string? LocalPath => file.TryGetLocalPath();
         public Task<Stream> OpenReadAsync() => file.OpenReadAsync();
         public Task<Stream> OpenWriteAsync() => file.OpenWriteAsync();
     }

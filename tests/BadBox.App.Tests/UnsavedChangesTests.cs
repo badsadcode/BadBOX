@@ -8,10 +8,11 @@ using BadBox.Core;
 namespace BadBox.App.Tests;
 
 /// <summary>A song file in memory. Like real files, writing doesn't truncate by itself.</summary>
-public sealed class MemorySongFile(string name, byte[]? content = null) : ISongFile
+public sealed class MemorySongFile(string name, byte[]? content = null, string? localPath = null) : ISongFile
 {
     private byte[] _content = content ?? [];
     public string Name { get; } = name;
+    public string? LocalPath { get; } = localPath;
     public int Writes { get; private set; }
     public string Text => System.Text.Encoding.UTF8.GetString(_content);
 
@@ -44,6 +45,18 @@ public sealed class FakeDialogs : IFileDialogs
     public int TimesAsked { get; private set; }
     public int SavePickerShown { get; private set; }
     public MemorySongFile? FileToOpen { get; set; }
+    public bool? QuestionAnswer { get; set; }
+    public List<string> Questions { get; } = [];
+    public Dictionary<string, MemorySongFile> FilesByPath { get; } = [];
+
+    public Task<ISongFile?> SongFileFromPathAsync(string path) =>
+        Task.FromResult<ISongFile?>(FilesByPath.TryGetValue(path, out var file) ? file : null);
+
+    public Task<bool?> AskAsync(string title, string message, string yes, string no)
+    {
+        Questions.Add(message);
+        return Task.FromResult(QuestionAnswer);
+    }
     public MemorySongFile? LastSaveTarget { get; private set; }
     public MemoryStream? Saved => LastSaveTarget is { } f ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(f.Text)) : null;
 
@@ -220,6 +233,8 @@ public sealed class AvaloniaFileDialogsForTest : IFileDialogs
     public Task<SaveChoice> AskToSaveChangesAsync(string songName) => Real.AskToSaveChangesAsync(songName);
     public Task<ISongFile?> PickSongToOpenAsync() => Real.PickSongToOpenAsync();
     public Task<ISongFile?> PickSongToSaveAsync(string suggestedName) => Real.PickSongToSaveAsync(suggestedName);
+    public Task<ISongFile?> SongFileFromPathAsync(string path) => Real.SongFileFromPathAsync(path);
+    public Task<bool?> AskAsync(string title, string message, string yes, string no) => Real.AskAsync(title, message, yes, no);
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Real.OpenReadAsync(kind, startFolder);
     public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
         Real.OpenWriteAsync(kind, suggestedName, startFolder);
