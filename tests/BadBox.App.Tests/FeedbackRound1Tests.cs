@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -111,7 +112,8 @@ public class ValueSliderInputTests
     private static (Harness H, ValueSlider Slider, Point Left, double Width) MasterSlider()
     {
         var h = new Harness();
-        var slider = h.Window.GetVisualDescendantsOfType<ValueSlider>().First(s => s.Width == 100); // master volume
+        var slider = h.Window.GetVisualDescendantsOfType<ValueSlider>()
+            .First(s => (ToolTip.GetTip(s) as string)?.StartsWith("Master volume") == true);
         var origin = slider.TranslatePoint(new Point(0, slider.Bounds.Height / 2), h.Window)!.Value;
         return (h, slider, origin, slider.Bounds.Width);
     }
