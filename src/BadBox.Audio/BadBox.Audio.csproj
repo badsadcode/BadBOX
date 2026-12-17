@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BadBox.Core\BadBox.Core.csproj" />
+  </ItemGroup>
+
+</Project>

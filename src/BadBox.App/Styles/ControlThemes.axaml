@@ -1,0 +1,83 @@
+<!--
+  Our own look for buttons. They replace the Fluent theme's versions app-wide and only use BB.* brushes,
+  so every theme restyles them automatically.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Background" Value="{DynamicResource BB.Control.Background}" />
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Padding="{TemplateBinding Padding}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BB.Control.Hover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.96)" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <!-- Accent: the main action (Play). -->
+    <Style Selector="^.accent">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource BB.Accent.Foreground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+    </Style>
+    <Style Selector="^.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Hover}" />
+    </Style>
+
+    <!-- Sequence grid cell. Background comes from the view model (channel colour). -->
+    <Style Selector="^.cell">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="^.cell:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Text.Secondary}" />
+    </Style>
+    <Style Selector="^.cell.playing /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Playhead}" />
+    </Style>
+    <Style Selector="^.cell.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Text.Primary}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton"
+                BasedOn="{StaticResource {x:Type Button}}">
+    <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource BB.Accent.Foreground}" />
+    </Style>
+  </ControlTheme>
+
+</ResourceDictionary>

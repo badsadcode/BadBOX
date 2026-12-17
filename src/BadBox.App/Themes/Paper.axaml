@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Paper: light and calm, warm off-white with a tomato accent. -->
+  <SolidColorBrush x:Key="BB.Window.Background" Color="#F1EDE4" />
+  <SolidColorBrush x:Key="BB.Panel.Background" Color="#FFFDF8" />
+  <SolidColorBrush x:Key="BB.Panel.Border" Color="#DDD5C5" />
+  <SolidColorBrush x:Key="BB.Control.Background" Color="#F3EEE4" />
+  <SolidColorBrush x:Key="BB.Control.Hover" Color="#E8E1D3" />
+  <SolidColorBrush x:Key="BB.Text.Primary" Color="#2B2620" />
+  <SolidColorBrush x:Key="BB.Text.Secondary" Color="#8A8274" />
+  <SolidColorBrush x:Key="BB.Accent" Color="#E2553A" />
+  <SolidColorBrush x:Key="BB.Accent.Hover" Color="#EC7259" />
+  <SolidColorBrush x:Key="BB.Accent.Foreground" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BB.Grid.Background" Color="#FFFDF8" />
+  <SolidColorBrush x:Key="BB.Grid.Line" Color="#F0EBE1" />
+  <SolidColorBrush x:Key="BB.Grid.BeatLine" Color="#DAD1C0" />
+  <SolidColorBrush x:Key="BB.Grid.BlackKeyRow" Color="#F5F1E8" />
+  <SolidColorBrush x:Key="BB.Playhead" Color="#2B2620" />
+  <SolidColorBrush x:Key="BB.Cell.Empty" Color="#F0EBE1" />
+  <SolidColorBrush x:Key="BB.Channel0" Color="#E2553A" />
+  <SolidColorBrush x:Key="BB.Channel1" Color="#2F7DD1" />
+  <SolidColorBrush x:Key="BB.Channel2" Color="#3AA55A" />
+  <SolidColorBrush x:Key="BB.Channel3" Color="#D99A1E" />
+</ResourceDictionary>

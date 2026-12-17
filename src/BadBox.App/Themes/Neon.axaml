@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Midnight Neon: the default. Dark purple night, hot pink accent. -->
+  <SolidColorBrush x:Key="BB.Window.Background" Color="#0E0B1A" />
+  <SolidColorBrush x:Key="BB.Panel.Background" Color="#161228" />
+  <SolidColorBrush x:Key="BB.Panel.Border" Color="#2A2245" />
+  <SolidColorBrush x:Key="BB.Control.Background" Color="#211B3A" />
+  <SolidColorBrush x:Key="BB.Control.Hover" Color="#2E2650" />
+  <SolidColorBrush x:Key="BB.Text.Primary" Color="#EDE7FF" />
+  <SolidColorBrush x:Key="BB.Text.Secondary" Color="#8C84AD" />
+  <SolidColorBrush x:Key="BB.Accent" Color="#FF4FD8" />
+  <SolidColorBrush x:Key="BB.Accent.Hover" Color="#FF7BE2" />
+  <SolidColorBrush x:Key="BB.Accent.Foreground" Color="#14081F" />
+  <SolidColorBrush x:Key="BB.Grid.Background" Color="#120F22" />
+  <SolidColorBrush x:Key="BB.Grid.Line" Color="#1C1733" />
+  <SolidColorBrush x:Key="BB.Grid.BeatLine" Color="#2F2754" />
+  <SolidColorBrush x:Key="BB.Grid.BlackKeyRow" Color="#0C0A18" />
+  <SolidColorBrush x:Key="BB.Playhead" Color="#FFE45C" />
+  <SolidColorBrush x:Key="BB.Cell.Empty" Color="#1B1631" />
+  <SolidColorBrush x:Key="BB.Channel0" Color="#FF4FD8" />
+  <SolidColorBrush x:Key="BB.Channel1" Color="#4FD8FF" />
+  <SolidColorBrush x:Key="BB.Channel2" Color="#9DFF4F" />
+  <SolidColorBrush x:Key="BB.Channel3" Color="#FFB84F" />
+</ResourceDictionary>

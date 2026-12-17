@@ -1,0 +1,191 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BadBox.App.ViewModels"
+        xmlns:controls="using:BadBox.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="820"
+        x:Class="BadBox.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="BadBox"
+        Width="1280" Height="820" MinWidth="960" MinHeight="600"
+        Background="{DynamicResource BB.Window.Background}"
+        Foreground="{DynamicResource BB.Text.Primary}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource BB.Panel.Background}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="TextBlock.barNumber">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.barNumber.playing">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Playhead}" />
+    </Style>
+    <Style Selector="ComboBox, NumericUpDown, TextBox">
+      <Setter Property="Background" Value="{DynamicResource BB.Control.Background}" />
+      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
+    </Style>
+    <Style Selector="TextBox.songName">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+    <!-- ===== Top bar: logo, transport, tempo, song name, files, theme ===== -->
+    <Border Grid.Row="0" Background="{DynamicResource BB.Panel.Background}"
+            BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,0,0,1" Padding="20,12">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="BAD" FontSize="24" FontWeight="Black" LetterSpacing="1"
+                     Foreground="{DynamicResource BB.Accent}" />
+          <TextBlock Text="BOX" FontSize="24" FontWeight="Black" LetterSpacing="1" />
+        </StackPanel>
+
+        <Button Grid.Column="1" Classes="accent" Margin="28,0,0,0" Width="46" Height="46"
+                CornerRadius="23" Padding="0" Command="{Binding TogglePlayCommand}"
+                ToolTip.Tip="Play / Stop (Space)" HotKey="Space">
+          <Panel>
+            <Path Data="M 0,0 L 14,8 L 0,16 Z" Margin="4,0,0,0"
+                  Fill="{DynamicResource BB.Accent.Foreground}" IsVisible="{Binding !IsPlaying}" />
+            <Rectangle Width="14" Height="14" RadiusX="2" RadiusY="2"
+                       Fill="{DynamicResource BB.Accent.Foreground}" IsVisible="{Binding IsPlaying}" />
+          </Panel>
+        </Button>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
+          <TextBlock Classes="label" Text="BPM" />
+          <NumericUpDown Value="{Binding Tempo}" Minimum="20" Maximum="999" Increment="1"
+                         FormatString="0" Width="120" />
+        </StackPanel>
+
+        <TextBox Grid.Column="3" Classes="songName" Text="{Binding SongName}" Margin="20,0"
+                 MaxWidth="320" HorizontalAlignment="Left" VerticalAlignment="Center"
+                 PlaceholderText="Song name" />
+
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Open" Command="{Binding OpenSongCommand}" />
+          <Button Content="Save" Command="{Binding SaveSongCommand}" />
+          <Button Content="Export WAV" Command="{Binding ExportWavCommand}" />
+          <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"
+                    Width="160" Margin="12,0,0,0" ToolTip.Tip="Theme" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===== Sequence: which pattern each channel plays in each bar ===== -->
+    <Border Grid.Row="1" Classes="panel" Margin="20,20,20,10" Padding="16,12">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="170,*">
+          <TextBlock Classes="label" Text="SEQUENCE" />
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Bars}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BarHeaderViewModel">
+                <TextBlock Classes="barNumber" Classes.playing="{Binding IsPlaying}"
+                           Text="{Binding Label}" TextAlignment="Center" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Channels}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChannelRowViewModel">
+              <Grid ColumnDefinitions="170,*" Height="40">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <Ellipse Width="10" Height="10" Fill="{Binding Brush}" />
+                  <TextBlock Text="{Binding Name}" Width="84" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  <ToggleButton IsChecked="{Binding Muted}" Content="M" Width="28" Height="26" Padding="0"
+                                FontSize="11" ToolTip.Tip="Mute this channel" />
+                </StackPanel>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SequenceCellViewModel">
+                      <Button Classes="cell" Classes.selected="{Binding IsSelected}" Classes.playing="{Binding IsPlaying}"
+                              Height="34" Margin="3,0" HorizontalAlignment="Stretch" Background="{Binding CellBackground}"
+                              Content="{Binding Label}" Command="{Binding SelectCommand}"
+                              PointerWheelChanged="OnCellWheel"
+                              ToolTip.Tip="Click to edit. Scroll to change pattern." />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- ===== Pattern editor header ===== -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="24,8,20,8">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Ellipse Width="12" Height="12" Fill="{Binding SelectedChannelBrush}" />
+        <TextBlock Text="{Binding SelectionTitle}" FontSize="17" FontWeight="Bold" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Classes="label" Text="PATTERN" />
+        <Button Content="−" Width="32" Padding="0" Command="{Binding PreviousPatternCommand}" />
+        <TextBlock Text="{Binding PatternLabel}" Width="80" TextAlignment="Center"
+                   VerticalAlignment="Center" FontWeight="SemiBold" />
+        <Button Content="+" Width="32" Padding="0" Command="{Binding NextPatternCommand}" />
+        <TextBlock Classes="label" Text="WAVE" Margin="20,0,0,0" />
+        <ComboBox ItemsSource="{Binding Waveforms}" SelectedItem="{Binding SelectedWaveform}" Width="130" />
+      </StackPanel>
+    </Grid>
+
+    <!-- ===== Piano roll ===== -->
+    <Border Grid.Row="3" Classes="panel" Margin="20,0,20,10" ClipToBounds="True">
+      <ScrollViewer Name="RollScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <controls:PianoRoll Name="Roll"
+                            Notes="{Binding SelectedNotes}"
+                            StepsPerBar="{Binding StepsPerBar}"
+                            StepsPerBeat="{Binding StepsPerBeat}"
+                            PlayheadStep="{Binding PlayheadStep}"
+                            NoteBrush="{Binding SelectedChannelBrush}"
+                            Background="{DynamicResource BB.Grid.Background}"
+                            BlackKeyRowBrush="{DynamicResource BB.Grid.BlackKeyRow}"
+                            GridLineBrush="{DynamicResource BB.Grid.Line}"
+                            BeatLineBrush="{DynamicResource BB.Grid.BeatLine}"
+                            LabelBrush="{DynamicResource BB.Text.Secondary}"
+                            PlayheadBrush="{DynamicResource BB.Playhead}" />
+      </ScrollViewer>
+    </Border>
+
+    <!-- ===== Status bar ===== -->
+    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="24,0,24,10">
+      <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
+      <TextBlock Grid.Column="1" Text="{Binding AudioOutputName}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
+    </Grid>
+  </Grid>
+</Window>

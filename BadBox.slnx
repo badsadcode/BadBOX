@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BadBox.App/BadBox.App.csproj" />
+    <Project Path="src/BadBox.Audio.OpenAL/BadBox.Audio.OpenAL.csproj" />
+    <Project Path="src/BadBox.Audio/BadBox.Audio.csproj" />
+    <Project Path="src/BadBox.Core/BadBox.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BadBox.Tests/BadBox.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/BadBox.Screenshots/BadBox.Screenshots.csproj" />
+  </Folder>
+</Solution>
