@@ -31,7 +31,7 @@ public partial class MainWindow : Window
         ("Ctrl+Z, Ctrl+Y", "Undo, redo"),
         ("Ctrl+N", "New song (undo brings the old one back)"),
         ("Ctrl+S, Ctrl+Shift+S", "Save, save as"),
-        ("Ctrl+O, Ctrl+E", "Open, export WAV"),
+        ("Ctrl+O, Ctrl+E", "Open, export"),
         ("Z S X D C … / Q 2 W 3 E …", "Play notes (two octaves)"),
         ("Page Up / Down", "Keyboard octave"),
         ("Ctrl+R", "Record on/off (records while playing)"),
@@ -48,8 +48,11 @@ public partial class MainWindow : Window
         ("Delete", "Delete selection"),
         ("Esc", "Clear selection"),
         ("Ctrl+wheel on the roll", "Taller / shorter rows"),
-        ("Sliders: Shift+drag, wheel", "Fine adjustment"),
-        ("Click a slider's value", "Type an exact value"),
+        ("Knobs: drag up/down", "Turn (sliders: drag sideways)"),
+        ("Shift+drag, wheel, arrow keys", "Fine adjustment of knobs and sliders"),
+        ("Double-click a knob or slider", "Back to its default"),
+        ("Click a knob's or slider's value", "Type an exact value"),
+        ("BPM / beats: drag, wheel, double-click", "Change tempo and beats per bar"),
         ("Sequence: Shift+click", "Select boxes to copy, paste, clear"),
     ];
 

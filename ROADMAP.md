@@ -57,7 +57,7 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] Icons by Tom ("Pulse Cart" pack in `art/icon-pack`): app/exe icon, logo, interface icons, waveform
       pictograms. Drawn by our own `Icon` control in the theme's text colour.
 - [ ] `.badbox` file icon is ready in `art/icon-pack/optional`; needs an installer to register the file type
-- [ ] Next: a more professional-looking UI (to be planned together)
+- [x] A more professional-looking UI: see "Redesign" below
 
 ## Phase 4: Input and output ✅
 
@@ -78,6 +78,20 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] Preview of the pitch curve and found notes; inserted as one undo step at the cursor, selected
 - [ ] Not possible here: chords or whole mixes (polyphonic transcription). One melody at a time.
 - [x] Count-in and metronome click while humming along with the song
+
+## Redesign ✅
+
+Following Tom's "Pulse Deck" mockup:
+
+- [x] Hardware look: bevelled buttons, recessed fields, LED-coloured toggles, corner screws; JetBrains Mono
+      for labels, buttons and numbers; all three themes extended with the new colours
+- [x] Own title bar with File / Edit / View / ? menus, the song name and the theme picker
+- [x] Deck: transport (with a loop switch), performance toggles, song display (position, BPM, beats),
+      bars, export, master knob
+- [x] Numbered sections; sequence with channel strips and recessed cells; piano keys in the roll
+- [x] Synth panel: CHIP / FM switch, waveform screen and wave buttons, knobs everywhere it makes sense,
+      envelope screens, a decorative grille
+- [ ] To check on real Windows: dragging, snapping and maximising the window with the custom title bar
 
 ## Phase 5: Later
 
