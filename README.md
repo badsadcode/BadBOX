@@ -34,7 +34,8 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   channel, with velocity.
 - **Recording**: switch on the red **record** button (Ctrl+R) and press Play: notes you play (MIDI or
   computer keyboard) are written into the selected channel, snapped to the grid (**Quantize**), corrected
-  for audio latency. Each run is one undo step.
+  for audio latency. Each run is one undo step. **Count-in** (on by default) gives you one bar of clicks
+  before recording starts; **Click** in the top bar turns on a metronome for any playback.
 - **Hum to notes** (Ctrl+H, the **Hum…** button under the piano roll): hum, sing or whistle a melody into the
   microphone (or load a WAV) and get notes in the selected channel. With "play the song while I record" your
   humming lines up with the bars. It corrects your tuning and can snap to the song's scale. One melody at a

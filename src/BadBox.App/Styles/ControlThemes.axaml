@@ -128,4 +128,49 @@
     </Style>
   </ControlTheme>
 
+  <!-- CheckBox: rounded box in the panel colours, filled with the accent and a tick when checked. -->
+  <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Padding" Value="8,0,0,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="{TemplateBinding Background}">
+          <Border Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource BB.Control.Background}"
+                  BorderBrush="{DynamicResource BB.Panel.Border}">
+            <Path Name="Tick" Data="M 3.5,9 L 7.5,13 L 14.5,5" Stroke="{DynamicResource BB.Accent.Foreground}"
+                  StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False" />
+          </Border>
+          <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1"
+                            Margin="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource BB.Control.Hover}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+    </Style>
+    <Style Selector="^:checked:pointerover /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Hover}" />
+    </Style>
+    <Style Selector="^:checked /template/ Path#Tick">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
 </ResourceDictionary>

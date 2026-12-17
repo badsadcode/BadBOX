@@ -63,6 +63,7 @@ filter cuts the right frequencies, not that it sounds good.
 
 - [x] MIDI keyboard input (Windows and macOS) and recording while playing (MIDI or computer keyboard),
       quantized to the grid, latency-compensated, one undo step per take
+- [x] Metronome ("Click", accent on the first beat) and a one-bar count-in before recording (on by default)
 - [x] MIDI file import and export (Export → "MIDI file"; arrow next to Open → "Import MIDI file…")
 - [x] WAV export options: 16-bit (dithered), 24-bit, 32-bit float; 44.1–96 kHz; stems (one file per channel,
       equal length, skip the limiter so they sum exactly to the mix)
@@ -76,7 +77,7 @@ filter cuts the right frequencies, not that it sounds good.
       snap to the song's scale (default when one is set), quantize, velocity from loudness
 - [x] Preview of the pitch curve and found notes; inserted as one undo step at the cursor, selected
 - [ ] Not possible here: chords or whole mixes (polyphonic transcription). One melody at a time.
-- [ ] Maybe later: a metronome click while recording when the song is still empty
+- [x] Count-in and metronome click while humming along with the song
 
 ## Phase 5: Later
 
