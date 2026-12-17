@@ -84,6 +84,14 @@ channel's patterns before and after (`EditChannel`). Edits that share a merge ke
 the drag that lengthens it, or a burst of tempo clicks) collapse into one undo step. Undo actions always
 refer to model objects (a `Channel`, a `Pattern`, a bar number), never to view models, which get rebuilt.
 
+## Icons
+
+Artwork by Tom: the complete pack as delivered is in `art/icon-pack` (see its README and preview). The app
+uses copies: `Assets/Icons/*.svg`, `Assets/logo.svg`, `Assets/badbox.ico` (window and exe icon). `IconLibrary`
+reads the SVGs (path, circle, rect) and the `Icon` control draws them in the current text colour, so every
+theme recolours them. To add an icon: drop the SVG in `Assets/Icons` and use `<controls:Icon Kind="name" />`.
+`IconTests` checks every icon loads and every name the app uses exists. What to draw: `docs/ICON-SPEC.md`.
+
 ## Themes
 
 A theme is a ResourceDictionary of `BB.*` brushes in `src/BadBox.App/Themes/`. The UI only uses those

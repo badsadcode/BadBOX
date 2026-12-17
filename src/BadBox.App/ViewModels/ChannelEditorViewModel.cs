@@ -165,9 +165,11 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
 
     public static IReadOnlyList<Option<Waveform>> WaveOptions { get; } =
     [
-        new(Waveform.Square, "Square"), new(Waveform.Pulse25, "Pulse 25%"), new(Waveform.Pulse12, "Pulse 12.5%"),
-        new(Waveform.Triangle, "Triangle"), new(Waveform.Saw, "Saw"), new(Waveform.Sine, "Sine"),
-        new(Waveform.Noise, "Noise"), new(Waveform.MetalNoise, "Metal noise"), new(Waveform.Custom, "Drawn"),
+        new(Waveform.Square, "Square", "wave-square"), new(Waveform.Pulse25, "Pulse 25%", "wave-pulse25"),
+        new(Waveform.Pulse12, "Pulse 12.5%", "wave-pulse12"), new(Waveform.Triangle, "Triangle", "wave-triangle"),
+        new(Waveform.Saw, "Saw", "wave-saw"), new(Waveform.Sine, "Sine", "wave-sine"),
+        new(Waveform.Noise, "Noise", "wave-noise"), new(Waveform.MetalNoise, "Metal noise", "wave-metal-noise"),
+        new(Waveform.Custom, "Drawn", "wave-drawn"),
     ];
 
     public static IReadOnlyList<Option<FilterMode>> FilterOptions { get; } =

@@ -7,7 +7,7 @@
         mc:Ignorable="d" d:DesignWidth="1360" d:DesignHeight="880"
         x:Class="BadBox.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/badbox.ico"
         Title="{Binding WindowTitle}"
         Width="1360" Height="880" MinWidth="1080" MinHeight="680"
         Background="{DynamicResource BB.Window.Background}"
@@ -80,11 +80,17 @@
     <Style Selector="controls|ValueSlider:disabled">
       <Setter Property="Opacity" Value="0.35" />
     </Style>
-    <Style Selector="Path.icon">
-      <Setter Property="Stroke" Value="{DynamicResource BB.Text.Primary}" />
-      <Setter Property="StrokeThickness" Value="1.8" />
-      <Setter Property="StrokeLineCap" Value="Round" />
-      <Setter Property="StrokeJoin" Value="Round" />
+    <!-- An icon followed by a label, inside a button. -->
+    <Style Selector="StackPanel.iconText">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.iconText > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.iconText.tab">
+      <Setter Property="Spacing" Value="3" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
     <Style Selector="ComboBox, NumericUpDown, TextBox">
       <Setter Property="Background" Value="{DynamicResource BB.Control.Background}" />
@@ -120,52 +126,49 @@
             BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,0,0,1" Padding="16,7">
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="BAD" FontSize="21" FontWeight="Black" LetterSpacing="1"
-                     Foreground="{DynamicResource BB.Accent}" />
-          <TextBlock Text="BOX" FontSize="21" FontWeight="Black" LetterSpacing="1" />
-        </StackPanel>
+        <controls:Logo VerticalAlignment="Center" Accent="{DynamicResource BB.Accent}"
+                       Foreground="{DynamicResource BB.Text.Primary}" />
 
         <Button Grid.Column="1" Classes="accent" Margin="20,0,0,0" Width="38" Height="38"
                 CornerRadius="19" Padding="0" Command="{Binding TogglePlayCommand}"
                 ToolTip.Tip="Play / Stop (Space). Plays the loop.">
           <Panel>
-            <Path Data="M 0,0 L 14,8 L 0,16 Z" Margin="4,0,0,0"
-                  Fill="{DynamicResource BB.Accent.Foreground}" IsVisible="{Binding !IsPlaying}" />
-            <Rectangle Width="14" Height="14" RadiusX="2" RadiusY="2"
-                       Fill="{DynamicResource BB.Accent.Foreground}" IsVisible="{Binding IsPlaying}" />
+            <controls:Icon Kind="play" Width="20" Height="20" IsVisible="{Binding !IsPlaying}" />
+            <controls:Icon Kind="stop" Width="20" Height="20" IsVisible="{Binding IsPlaying}" />
           </Panel>
         </Button>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="14,0,0,0" VerticalAlignment="Center">
           <TextBlock Classes="label" Text="BPM" />
           <NumericUpDown Value="{Binding Tempo}" Minimum="20" Maximum="999" Increment="1"
-                         FormatString="0" Width="120" />
+                         FormatString="0" Width="118" />
         </StackPanel>
 
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="14,0,0,0" VerticalAlignment="Center">
           <TextBlock Classes="label" Text="VOL" />
-          <controls:ValueSlider Value="{Binding MasterVolume}" Width="100" ToolTip.Tip="Master volume (Shift+drag: fine)" />
+          <controls:ValueSlider Value="{Binding MasterVolume}" Width="80" ToolTip.Tip="Master volume (Shift+drag: fine)" />
         </StackPanel>
 
-        <TextBox Grid.Column="4" Classes="bare songName" Text="{Binding SongName}" Margin="20,0"
+        <TextBox Grid.Column="4" Classes="bare songName" Text="{Binding SongName}" Margin="12,0"
                  MaxWidth="320" HorizontalAlignment="Left" PlaceholderText="Song name" />
 
-        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Content="?" Width="38" Padding="0" ToolTip.Tip="Keyboard shortcuts">
+        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Width="34" Padding="0" ToolTip.Tip="Keyboard shortcuts">
+            <controls:Icon Kind="help" />
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
                 <Grid ColumnDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="16" Margin="6" Name="ShortcutList" />
               </Flyout>
             </Button.Flyout>
           </Button>
-          <Button Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}" Width="38" Padding="0">
-            <Path Classes="icon" Data="M 4,1 L 1,4 L 4,7 M 1,4 H 9.5 A 4,4 0 0 1 9.5,12 H 5" />
+          <Button Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}" Width="34" Padding="0">
+            <controls:Icon Kind="undo" />
           </Button>
-          <Button Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}" Width="38" Padding="0" Margin="0,0,12,0">
-            <Path Classes="icon" Data="M 10,1 L 13,4 L 10,7 M 13,4 H 4.5 A 4,4 0 0 0 4.5,12 H 9" />
+          <Button Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}" Width="34" Padding="0" Margin="0,0,12,0">
+            <controls:Icon Kind="redo" />
           </Button>
-          <Button Content="New" ToolTip.Tip="Start a new song (Ctrl+N). Undo brings the old one back.">
+          <Button ToolTip.Tip="Start a new song (Ctrl+N). Undo brings the old one back.">
+            <StackPanel Classes="iconText"><controls:Icon Kind="new" /><TextBlock Text="New" /></StackPanel>
             <Button.Flyout>
               <MenuFlyout>
                 <MenuItem Header="Empty song (lead, bass, drums ready)" Command="{Binding NewEmptySongCommand}" InputGesture="Ctrl+N" />
@@ -173,12 +176,16 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
-          <Button Content="Open" Command="{Binding OpenSongCommand}" />
+          <Button Command="{Binding OpenSongCommand}" ToolTip.Tip="Open a song (Ctrl+O)">
+            <StackPanel Classes="iconText"><controls:Icon Kind="open" /><TextBlock Text="Open" /></StackPanel>
+          </Button>
           <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Content="Save" Command="{Binding SaveSongCommand}" CornerRadius="6,0,0,6"
-                    ToolTip.Tip="Save (Ctrl+S). The first time it asks where." />
+            <Button Command="{Binding SaveSongCommand}" CornerRadius="6,0,0,6"
+                    ToolTip.Tip="Save (Ctrl+S). The first time it asks where.">
+              <StackPanel Classes="iconText"><controls:Icon Kind="save" /><TextBlock Text="Save" /></StackPanel>
+            </Button>
             <Button Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Save as…">
-              <Path Classes="icon" Data="M 0,0 L 4,4 L 8,0" StrokeThickness="1.6" />
+              <controls:Icon Kind="chevron-down" Width="14" Height="14" />
               <Button.Flyout>
                 <MenuFlyout>
                   <MenuItem Header="Save as…" Command="{Binding SaveSongAsCommand}" InputGesture="Ctrl+Shift+S" />
@@ -186,9 +193,11 @@
               </Button.Flyout>
             </Button>
           </StackPanel>
-          <Button Content="Export WAV" Command="{Binding ExportWavCommand}" />
+          <Button Command="{Binding ExportWavCommand}" ToolTip.Tip="Export the song as a WAV file (Ctrl+E)">
+            <StackPanel Classes="iconText"><controls:Icon Kind="export" /><TextBlock Text="Export" /></StackPanel>
+          </Button>
           <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"
-                    Width="160" Margin="12,0,0,0" ToolTip.Tip="Theme" />
+                    Width="148" Margin="8,0,0,0" ToolTip.Tip="Theme" />
         </StackPanel>
       </Grid>
     </Border>
@@ -198,13 +207,19 @@
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="SEQUENCE" />
-          <TextBlock Grid.Column="1" Classes="hint" Text="{Binding LoopLabel}" Margin="20,0" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="20,0" VerticalAlignment="Center"
+                      Opacity="0.75" ToolTip.Tip="Drag across the bar numbers to change the loop">
+            <controls:Icon Kind="loop" Width="14" Height="14" Foreground="{DynamicResource BB.Text.Secondary}" />
+            <TextBlock Classes="hint" Text="{Binding LoopLabel}" />
+          </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
             <TextBlock Classes="label" Text="BARS" />
             <NumericUpDown Value="{Binding BarCount}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="110" />
             <TextBlock Classes="label" Text="BEATS" Margin="8,0,0,0" ToolTip.Tip="Beats per bar" />
             <NumericUpDown Value="{Binding BeatsPerBar}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="100" />
-            <Button Content="+ Channel" Command="{Binding AddChannelCommand}" Margin="8,0,0,0" />
+            <Button Command="{Binding AddChannelCommand}" Margin="8,0,0,0" ToolTip.Tip="Add a channel">
+              <StackPanel Classes="iconText"><controls:Icon Kind="add-channel" /><TextBlock Text="Channel" /></StackPanel>
+            </Button>
           </StackPanel>
         </Grid>
 
@@ -220,11 +235,16 @@
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Height="32" Margin="0,0,8,0">
                       <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,6,0" />
                       <TextBox Grid.Column="1" Classes="bare channelName" Text="{Binding Name}" />
-                      <ToggleButton Grid.Column="2" Classes="small" Content="M" IsChecked="{Binding Muted}"
-                                    Margin="4,0,0,0" ToolTip.Tip="Mute" />
-                      <ToggleButton Grid.Column="3" Classes="small" Content="S" IsChecked="{Binding Solo}"
-                                    Margin="4,0,0,0" ToolTip.Tip="Solo: hear only soloed channels" />
-                      <Button Grid.Column="4" Classes="small" Content="•••" Margin="4,0,0,0" ToolTip.Tip="More">
+                      <ToggleButton Grid.Column="2" Classes="small" IsChecked="{Binding Muted}"
+                                    Margin="4,0,0,0" ToolTip.Tip="Mute">
+                        <controls:Icon Kind="mute" Width="14" Height="14" />
+                      </ToggleButton>
+                      <ToggleButton Grid.Column="3" Classes="small" IsChecked="{Binding Solo}"
+                                    Margin="4,0,0,0" ToolTip.Tip="Solo: hear only soloed channels">
+                        <controls:Icon Kind="solo" Width="14" Height="14" />
+                      </ToggleButton>
+                      <Button Grid.Column="4" Classes="small" Margin="4,0,0,0" ToolTip.Tip="More">
+                        <controls:Icon Kind="more" Width="14" Height="14" />
                         <Button.Flyout>
                           <MenuFlyout>
                             <MenuItem Header="Duplicate channel" Command="{Binding DuplicateCommand}" />
@@ -280,10 +300,16 @@
                                     ToolTip.Tip="Click to edit, Shift+click to select a range. Scroll to change pattern. Right-click for more.">
                               <Button.ContextMenu>
                                 <ContextMenu>
-                                  <MenuItem Header="Make this bar's pattern unique" Command="{Binding MakeUniqueCommand}" />
+                                  <MenuItem Header="Make this bar's pattern unique" Command="{Binding MakeUniqueCommand}">
+                                    <MenuItem.Icon><controls:Icon Kind="make-unique" /></MenuItem.Icon>
+                                  </MenuItem>
                                   <Separator />
-                                  <MenuItem Header="Insert empty bar here" Command="{Binding InsertBarCommand}" />
-                                  <MenuItem Header="Delete this bar (all channels)" Command="{Binding DeleteBarCommand}" />
+                                  <MenuItem Header="Insert empty bar here" Command="{Binding InsertBarCommand}">
+                                    <MenuItem.Icon><controls:Icon Kind="insert-bar" /></MenuItem.Icon>
+                                  </MenuItem>
+                                  <MenuItem Header="Delete this bar (all channels)" Command="{Binding DeleteBarCommand}">
+                                    <MenuItem.Icon><controls:Icon Kind="delete-bar" /></MenuItem.Icon>
+                                  </MenuItem>
                                 </ContextMenu>
                               </Button.ContextMenu>
                             </Button>
@@ -309,10 +335,14 @@
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,318,0">
         <TextBlock Classes="label" Text="PATTERN" />
-        <Button Content="−" Width="32" Padding="0" Command="{Binding PreviousPatternCommand}" />
+        <Button Width="30" Padding="0" Command="{Binding PreviousPatternCommand}" ToolTip.Tip="Previous pattern number">
+          <controls:Icon Kind="chevron-left" Width="14" Height="14" />
+        </Button>
         <TextBlock Text="{Binding PatternLabel}" Width="80" TextAlignment="Center"
                    VerticalAlignment="Center" FontWeight="SemiBold" />
-        <Button Content="+" Width="32" Padding="0" Command="{Binding NextPatternCommand}" />
+        <Button Width="30" Padding="0" Command="{Binding NextPatternCommand}" ToolTip.Tip="Next pattern number (past the last one: a new empty pattern)">
+          <controls:Icon Kind="chevron-right" Width="14" Height="14" />
+        </Button>
         <TextBlock Classes="label" Text="GRID" Margin="20,0,0,0" />
         <ComboBox ItemsSource="{Binding GridOptions}" SelectedItem="{Binding SelectedGrid}" Width="140" />
         <TextBlock Classes="label" Text="SHOW" Margin="12,0,0,0" />
@@ -338,12 +368,22 @@
               <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:MainViewModel.ScaleOptions}" SelectedItem="{Binding SelectedScale}"
                         Width="170" Margin="6,0,0,0" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
               <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
-                <TextBlock Classes="label" Text="KEYBOARD" ToolTip.Tip="Play with Z S X D C V G B H N J M (and Q 2 W 3 E R 5 T 6 Y 7 U an octave up)" />
-                <Button Content="−" Width="28" Padding="0" Command="{Binding OctaveDownCommand}" ToolTip.Tip="Octave down (Page Down)" />
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                            ToolTip.Tip="Play with Z S X D C V G B H N J M (and Q 2 W 3 E R 5 T 6 Y 7 U an octave up)">
+                  <controls:Icon Kind="keyboard" Width="14" Height="14" Foreground="{DynamicResource BB.Text.Secondary}" />
+                  <TextBlock Classes="label" Text="KEYBOARD" />
+                </StackPanel>
+                <Button Width="28" Padding="0" Command="{Binding OctaveDownCommand}" ToolTip.Tip="Octave down (Page Down)">
+                  <controls:Icon Kind="chevron-down" Width="14" Height="14" />
+                </Button>
                 <TextBlock Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <Button Content="+" Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)" />
-                <ToggleButton Content="Step input" IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
-                              ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step" />
+                <Button Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)">
+                  <controls:Icon Kind="chevron-up" Width="14" Height="14" />
+                </Button>
+                <ToggleButton IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
+                              ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step">
+                  <StackPanel Classes="iconText"><controls:Icon Kind="step-input" Width="14" Height="14" /><TextBlock Text="Step input" /></StackPanel>
+                </ToggleButton>
               </StackPanel>
             </Grid>
           </Border>
@@ -380,24 +420,36 @@
 
             <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,6">
               <TextBlock Classes="label" Text="INSTRUMENT" />
-              <Button Name="PresetButton" Grid.Column="1" Content="Presets…" Padding="10,4" FontSize="12"
-                      ToolTip.Tip="Load a built-in or saved instrument, or save this one" />
+              <Button Name="PresetButton" Grid.Column="1" Padding="10,4" FontSize="12"
+                      ToolTip.Tip="Load a built-in or saved instrument, or save this one">
+                <StackPanel Classes="iconText"><controls:Icon Kind="presets" Width="14" Height="14" /><TextBlock Text="Presets" /></StackPanel>
+              </Button>
             </Grid>
 
             <UniformGrid Rows="1" Margin="0,0,0,4">
               <UniformGrid.Styles>
                 <Style Selector="ToggleButton">
                   <Setter Property="Padding" Value="0,4" />
-                  <Setter Property="FontSize" Value="12" />
+                  <Setter Property="FontSize" Value="11" />
                   <Setter Property="Margin" Value="1,0" />
                   <Setter Property="HorizontalAlignment" Value="Stretch" />
                 </Style>
               </UniformGrid.Styles>
-              <ToggleButton Content="Sound" IsChecked="{Binding IsSoundTab}" />
-              <ToggleButton Content="Pitch" IsChecked="{Binding IsPitchTab}" />
-              <ToggleButton Content="Env" IsChecked="{Binding IsEnvelopeTab}" ToolTip.Tip="Volume envelope" />
-              <ToggleButton Content="Filter" IsChecked="{Binding IsFilterTab}" />
-              <ToggleButton Content="FX" IsChecked="{Binding IsEffectsTab}" ToolTip.Tip="Effects" />
+              <ToggleButton IsChecked="{Binding IsSoundTab}">
+                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-sound" Width="13" Height="13" /><TextBlock Text="Sound" /></StackPanel>
+              </ToggleButton>
+              <ToggleButton IsChecked="{Binding IsPitchTab}">
+                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-pitch" Width="13" Height="13" /><TextBlock Text="Pitch" /></StackPanel>
+              </ToggleButton>
+              <ToggleButton IsChecked="{Binding IsEnvelopeTab}" ToolTip.Tip="Volume envelope">
+                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-envelope" Width="13" Height="13" /><TextBlock Text="Env" /></StackPanel>
+              </ToggleButton>
+              <ToggleButton IsChecked="{Binding IsFilterTab}">
+                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-filter" Width="13" Height="13" /><TextBlock Text="Filter" /></StackPanel>
+              </ToggleButton>
+              <ToggleButton IsChecked="{Binding IsEffectsTab}" ToolTip.Tip="Effects">
+                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-fx" Width="13" Height="13" /><TextBlock Text="FX" /></StackPanel>
+              </ToggleButton>
             </UniformGrid>
           </StackPanel>
 
@@ -434,7 +486,13 @@
                   <Grid ColumnDefinitions="72,*">
                     <TextBlock Classes="param" Text="Wave" />
                     <ComboBox Grid.Column="1" Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.WaveOptions}"
-                              SelectedItem="{Binding Wave}" />
+                              SelectedItem="{Binding Wave}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:IOption">
+                          <StackPanel Classes="iconText"><controls:Icon Kind="{Binding Icon}" /><TextBlock Text="{Binding Name}" /></StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                   </Grid>
                   <StackPanel IsVisible="{Binding IsDrawnWave}" Margin="0,6,0,4" Spacing="6">
                     <controls:WaveEditor Name="WaveEditor" Height="96" Wave="{Binding CustomWave}"

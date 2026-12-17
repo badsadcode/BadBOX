@@ -188,7 +188,7 @@ public partial class MainWindow : Window
             return;
         foreach (var group in vm.PresetGroups)
         {
-            var category = new MenuItem { Header = group.Key };
+            var category = new MenuItem { Header = group.Key, Icon = new Controls.Icon { Kind = "presets" } };
             foreach (var preset in group)
             {
                 var item = new MenuItem { Header = preset.Name };
@@ -198,8 +198,10 @@ public partial class MainWindow : Window
             menu.Items.Add(category);
         }
         menu.Items.Add(new Separator());
-        menu.Items.Add(new MenuItem { Header = "Save this instrument as a preset…", Command = vm.SavePresetCommand });
-        menu.Items.Add(new MenuItem { Header = "Load instrument from file…", Command = vm.LoadPresetFileCommand });
+        menu.Items.Add(new MenuItem { Header = "Save this instrument as a preset…", Command = vm.SavePresetCommand,
+            Icon = new Controls.Icon { Kind = "save" } });
+        menu.Items.Add(new MenuItem { Header = "Load instrument from file…", Command = vm.LoadPresetFileCommand,
+            Icon = new Controls.Icon { Kind = "open" } });
     }
 
     private int BarAt(PointerEventArgs e) =>

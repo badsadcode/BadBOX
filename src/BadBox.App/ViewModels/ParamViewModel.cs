@@ -134,8 +134,15 @@ public sealed partial class ParamViewModel : ObservableObject
     }
 }
 
-/// <summary>A choice in a combo box, with a friendly name.</summary>
-public sealed record Option<T>(T Value, string Name)
+/// <summary>What a combo box shows for a choice: its name, and optionally an icon (file name in Assets/Icons).</summary>
+public interface IOption
+{
+    string Name { get; }
+    string? Icon { get; }
+}
+
+/// <summary>A choice in a combo box, with a friendly name and an optional icon.</summary>
+public sealed record Option<T>(T Value, string Name, string? Icon = null) : IOption
 {
     public override string ToString() => Name;
 }

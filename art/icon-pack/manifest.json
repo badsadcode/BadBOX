@@ -1,0 +1,48 @@
+{
+  "Transport & files": [
+    "icons/play.svg",
+    "icons/stop.svg",
+    "icons/undo.svg",
+    "icons/redo.svg",
+    "icons/new.svg",
+    "icons/open.svg",
+    "icons/save.svg",
+    "icons/export.svg",
+    "icons/help.svg",
+    "icons/presets.svg"
+  ],
+  "Sequence & keys": [
+    "icons/add-channel.svg",
+    "icons/more.svg",
+    "icons/mute.svg",
+    "icons/solo.svg",
+    "icons/loop.svg",
+    "icons/step-input.svg",
+    "icons/keyboard.svg",
+    "icons/chevron-left.svg",
+    "icons/chevron-right.svg",
+    "icons/chevron-up.svg",
+    "icons/chevron-down.svg",
+    "icons/insert-bar.svg",
+    "icons/delete-bar.svg",
+    "icons/make-unique.svg"
+  ],
+  "Instrument tabs": [
+    "icons/tab-sound.svg",
+    "icons/tab-pitch.svg",
+    "icons/tab-envelope.svg",
+    "icons/tab-filter.svg",
+    "icons/tab-fx.svg"
+  ],
+  "Waveform picker": [
+    "icons/wave-square.svg",
+    "icons/wave-pulse25.svg",
+    "icons/wave-pulse12.svg",
+    "icons/wave-triangle.svg",
+    "icons/wave-saw.svg",
+    "icons/wave-sine.svg",
+    "icons/wave-noise.svg",
+    "icons/wave-metal-noise.svg",
+    "icons/wave-drawn.svg"
+  ]
+}

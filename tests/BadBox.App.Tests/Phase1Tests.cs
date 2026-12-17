@@ -292,7 +292,7 @@ public class RegressionTests
     public void Channel_menu_items_are_wired_to_their_row()
     {
         var h = new Harness();
-        var menuButton = h.Window.GetVisualDescendantsOfType<Button>().First(b => Equals(b.Content, "•••"));
+        var menuButton = h.Window.GetVisualDescendantsOfType<Button>().First(b => Equals(ToolTip.GetTip(b), "More"));
         var flyout = (MenuFlyout)menuButton.Flyout!;
         flyout.ShowAt(menuButton);
         h.Pump();

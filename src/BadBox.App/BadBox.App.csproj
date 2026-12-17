@@ -4,6 +4,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>BadBox</AssemblyName>
     <RootNamespace>BadBox.App</RootNamespace>
+    <!-- The icon on the exe (Explorer, taskbar). From art/icon-pack/app. -->
+    <ApplicationIcon>Assets\badbox.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
