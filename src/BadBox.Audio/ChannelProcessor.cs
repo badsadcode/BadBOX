@@ -55,17 +55,21 @@ internal sealed class ChannelProcessor(int id, int sampleRate, int seed = 1)
     }
 
     /// <summary>Starts a note: one voice, or several detuned copies with unison.</summary>
-    public void NoteOn(Instrument instrument, int pitch, long lengthSamples)
+    /// <param name="started">If given, receives the voices started, so the caller can release them later.</param>
+    public void NoteOn(Instrument instrument, int pitch, long lengthSamples, double velocity = 1, List<Voice>? started = null)
     {
         int copies = Math.Clamp(instrument.Unison.Voices, 1, UnisonSettings.MaxVoices);
-        float gain = 1f / MathF.Sqrt(copies); // copies add up; keep roughly the same loudness
+        // Copies add up, so each is quieter; velocity scales the whole note.
+        float gain = (float)Math.Clamp(velocity, 0, 1) / MathF.Sqrt(copies);
         for (int i = 0; i < copies; i++)
         {
             double cents = copies == 1 ? 0 : instrument.Unison.Spread * ((double)i / (copies - 1) - 0.5);
             double phase = copies == 1 ? 0 : _random.NextDouble();
             if (_voices.Count >= MaxVoices)
                 _voices.RemoveAt(0); // steal the oldest voice
-            _voices.Add(new Voice(instrument, pitch, _lastPitch, lengthSamples, sampleRate, cents, gain, phase));
+            var voice = new Voice(instrument, pitch, _lastPitch, lengthSamples, sampleRate, cents, gain, phase);
+            _voices.Add(voice);
+            started?.Add(voice);
         }
         _lastPitch = pitch;
         _silentFrames = 0;

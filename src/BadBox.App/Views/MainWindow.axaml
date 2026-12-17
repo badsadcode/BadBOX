@@ -19,6 +19,9 @@
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Meta+Z" Command="{Binding UndoCommand}" />
     <KeyBinding Gesture="Meta+Shift+Z" Command="{Binding RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSongCommand}" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenSongCommand}" />
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportWavCommand}" />
   </Window.KeyBindings>
 
   <Window.Styles>
@@ -62,6 +65,9 @@
     </Style>
     <Style Selector="TextBlock.barNumber.playing">
       <Setter Property="Foreground" Value="{DynamicResource BB.Playhead}" />
+    </Style>
+    <Style Selector="Button.cell.inRange /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
     </Style>
     <Style Selector="Path.icon">
       <Setter Property="Stroke" Value="{DynamicResource BB.Text.Primary}" />
@@ -136,6 +142,13 @@
                  MaxWidth="320" HorizontalAlignment="Left" PlaceholderText="Song name" />
 
         <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="?" Width="38" Padding="0" ToolTip.Tip="Keyboard shortcuts">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <Grid ColumnDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="16" Margin="6" Name="ShortcutList" />
+              </Flyout>
+            </Button.Flyout>
+          </Button>
           <Button Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}" Width="38" Padding="0">
             <Path Classes="icon" Data="M 4,1 L 1,4 L 4,7 M 1,4 H 9.5 A 4,4 0 0 1 9.5,12 H 5" />
           </Button>
@@ -231,10 +244,20 @@
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:SequenceCellViewModel">
                             <Button Classes="cell" Classes.selected="{Binding IsSelected}" Classes.playing="{Binding IsPlaying}"
+                                    Classes.inRange="{Binding IsInRange}"
                                     Width="50" Height="34" Margin="3" Background="{Binding CellBackground}"
-                                    Content="{Binding Label}" Command="{Binding SelectCommand}"
+                                    Content="{Binding Label}" Click="OnCellClick"
                                     PointerWheelChanged="OnCellWheel"
-                                    ToolTip.Tip="Click to edit. Scroll to change pattern." />
+                                    ToolTip.Tip="Click to edit, Shift+click to select a range. Scroll to change pattern. Right-click for more.">
+                              <Button.ContextMenu>
+                                <ContextMenu>
+                                  <MenuItem Header="Make this bar's pattern unique" Command="{Binding MakeUniqueCommand}" />
+                                  <Separator />
+                                  <MenuItem Header="Insert empty bar here" Command="{Binding InsertBarCommand}" />
+                                  <MenuItem Header="Delete this bar (all channels)" Command="{Binding DeleteBarCommand}" />
+                                </ContextMenu>
+                              </Button.ContextMenu>
+                            </Button>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -263,27 +286,60 @@
         <Button Content="+" Width="32" Padding="0" Command="{Binding NextPatternCommand}" />
         <TextBlock Classes="label" Text="GRID" Margin="20,0,0,0" />
         <ComboBox ItemsSource="{Binding GridOptions}" SelectedItem="{Binding SelectedGrid}" Width="140" />
+        <TextBlock Classes="label" Text="SHOW" Margin="12,0,0,0" />
+        <ComboBox ItemsSource="{x:Static vm:MainViewModel.ViewOptions}" SelectedItem="{Binding SelectedView}" Width="100"
+                  ToolTip.Tip="How many bars the piano roll shows" />
       </StackPanel>
     </Grid>
 
     <!-- ===== Piano roll + instrument panel ===== -->
     <Grid Grid.Row="3" ColumnDefinitions="*,350" Margin="20,0,20,10">
       <Border Classes="panel" ClipToBounds="True">
-        <ScrollViewer Name="RollScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <controls:PianoRoll Name="Roll"
-                              Notes="{Binding SelectedNotes}"
-                              TicksPerBar="{Binding TicksPerBar}"
-                              TicksPerBeat="{Binding TicksPerBeat}"
-                              GridTicks="{Binding GridTicks}"
-                              PlayheadTick="{Binding PlayheadTick}"
-                              NoteBrush="{Binding SelectedChannelBrush}"
-                              Background="{DynamicResource BB.Grid.Background}"
-                              BlackKeyRowBrush="{DynamicResource BB.Grid.BlackKeyRow}"
-                              GridLineBrush="{DynamicResource BB.Grid.Line}"
-                              BeatLineBrush="{DynamicResource BB.Grid.BeatLine}"
-                              LabelBrush="{DynamicResource BB.Text.Secondary}"
-                              PlayheadBrush="{DynamicResource BB.Playhead}" />
-        </ScrollViewer>
+        <DockPanel>
+          <controls:RollRuler DockPanel.Dock="Top" Model="{Binding Roll}"
+                              TextBrush="{DynamicResource BB.Text.Primary}" DimTextBrush="{DynamicResource BB.Text.Secondary}"
+                              AccentBrush="{DynamicResource BB.Accent}" LineBrush="{DynamicResource BB.Grid.BeatLine}" />
+
+          <!-- Bottom toolbar: key/scale guide and the computer keyboard -->
+          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,1,0,0" Padding="10,6">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+              <TextBlock Classes="label" Text="KEY" Margin="0,0,8,0" />
+              <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.KeyOptions}" SelectedItem="{Binding SelectedKey}"
+                        Width="76" ToolTip.Tip="Key note of the song" />
+              <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:MainViewModel.ScaleOptions}" SelectedItem="{Binding SelectedScale}"
+                        Width="170" Margin="6,0,0,0" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
+              <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="label" Text="KEYBOARD" ToolTip.Tip="Play with Z S X D C V G B H N J M (and Q 2 W 3 E R 5 T 6 Y 7 U an octave up)" />
+                <Button Content="−" Width="28" Padding="0" Command="{Binding OctaveDownCommand}" ToolTip.Tip="Octave down (Page Down)" />
+                <TextBlock Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <Button Content="+" Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)" />
+                <ToggleButton Content="Step input" IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
+                              ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <controls:VelocityLane DockPanel.Dock="Bottom" Model="{Binding Roll}"
+                                 Background="{DynamicResource BB.Grid.BlackKeyRow}" NoteBrush="{Binding SelectedChannelBrush}"
+                                 SelectedBrush="{DynamicResource BB.Text.Primary}" LabelBrush="{DynamicResource BB.Text.Secondary}"
+                                 ToolTip.Tip="Velocity: drag up or down on a note's bar" />
+
+          <ScrollViewer Name="RollScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <controls:PianoRoll Name="Roll"
+                                Model="{Binding Roll}"
+                                NoteBrush="{Binding SelectedChannelBrush}"
+                                Background="{DynamicResource BB.Grid.Background}"
+                                BlackKeyRowBrush="{DynamicResource BB.Grid.BlackKeyRow}"
+                                ScaleRootBrush="{DynamicResource BB.Accent}"
+                                GridLineBrush="{DynamicResource BB.Grid.Line}"
+                                BeatLineBrush="{DynamicResource BB.Grid.BeatLine}"
+                                BarLineBrush="{DynamicResource BB.Text.Secondary}"
+                                SelectedOutlineBrush="{DynamicResource BB.Text.Primary}"
+                                LabelBrush="{DynamicResource BB.Text.Secondary}"
+                                PlayheadBrush="{DynamicResource BB.Playhead}"
+                                CursorBrush="{DynamicResource BB.Accent}" />
+          </ScrollViewer>
+        </DockPanel>
       </Border>
 
       <Border Grid.Column="1" Classes="panel" Margin="10,0,0,0" Padding="14,6,14,10" DataContext="{Binding Editor}">

@@ -19,11 +19,18 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
 - **Sequence grid** (top): each row is a channel, each box is a bar, and the number is the pattern
   that plays there. Click a box to edit it; scroll over it to change the pattern number (0 = silence).
   Drag across the bar numbers to set the loop; double-click them to loop the whole song.
+  Shift+click to select a block of boxes to copy, paste or clear; right-click for insert/delete bar and
+  "make pattern unique" (patterns are shared between bars until you do).
 - **Channels**: rename by clicking the name, **M** mutes, **S** solos, **•••** duplicates or deletes.
   **+ Channel** adds one. **Bars** and **Beats** set the song length and time signature.
-- **Piano roll** (bottom): click to add a note (you hear it), drag right to make it longer, click a note
-  to delete it. Click the note names on the left to hear a pitch without adding anything.
-  Drawing into an empty bar creates a new pattern automatically.
+- **Piano roll** (bottom): click empty space to add a note (drag right to make it longer). Click a note to
+  select it, drag to move it (across bar lines too), grab its end to resize, Ctrl+drag to copy,
+  right-click to delete. Shift+click and Shift+drag select several. **Show** sets how many bars you see.
+  The **velocity** lane below sets how loud each note is. **Key** and scale highlight fitting notes.
+  Click the note names on the left to hear a pitch. Drawing into an empty bar creates a new pattern.
+- **Computer keyboard**: Z S X D C V G B H N J M play a piano octave, Q 2 W 3 E R 5 T 6 Y 7 U the one
+  above; Page Up/Down change octave. With **Step input** on, what you play is written at the cursor.
+- **Shortcuts**: the **?** button lists them all (copy/paste, transpose with arrows, Ctrl+D duplicate…).
   **Grid** sets the snap, including triplets.
 - **Side panel**: the selected channel's volume and pan, and its instrument, in tabs:
   - **Sound**: chip (classic waveforms, or draw your own) or FM (4 operators); level; unison.
@@ -62,8 +69,13 @@ How editing and audio stay apart: the audio thread never reads the `Song` the UI
 edit the UI builds a `SongSnapshot` (an immutable copy, cheap because note lists are already immutable)
 and hands it over; the audio thread switches to it between blocks.
 
+How the piano roll is built: `PianoRollViewModel` holds all the editing logic (selection, gestures,
+clipboard) in ticks and pitches, with no pixels; the `PianoRoll`, `RollRuler` and `VelocityLane` controls
+just draw it and pass mouse positions in. That's why the editing is covered by plain unit-style tests.
+
 How undo works: every edit is done first, then recorded in `UndoHistory` (Core) with two small
-functions, one to undo it and one to redo it. Edits that share a merge key in a row (a note plus
+functions, one to undo it and one to redo it. Note edits use one generic version of this: snapshot the
+channel's patterns before and after (`EditChannel`). Edits that share a merge key in a row (a note plus
 the drag that lengthens it, or a burst of tempo clicks) collapse into one undo step. Undo actions always
 refer to model objects (a `Channel`, a `Pattern`, a bar number), never to view models, which get rebuilt.
 

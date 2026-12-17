@@ -34,15 +34,18 @@ filter cuts the right frequencies, not that it sounds good.
 - [ ] Not done, deliberately: a "drum kit" instrument type (one channel, different drum per pitch). One channel
       per drum works today; revisit if songs end up with too many drum channels.
 
-## Phase 3: Editing power
+## Phase 3: Editing power ✅
 
-- [ ] Select multiple notes; copy, paste, drag to move, transpose
-- [ ] Per-note volume (velocity)
-- [ ] Zoom; piano roll spanning several bars
-- [ ] Scale / key highlighting
-- [ ] Play notes from the computer keyboard
-- [ ] Keyboard shortcuts for everything common
-- [ ] Copy/paste of patterns and bars in the sequence
+- [x] Select notes (click, Shift+click, Shift+drag box); move, resize, Ctrl+drag to copy, right-drag to erase
+- [x] Copy, cut, paste at a cursor, duplicate (Ctrl+D); transpose and nudge with the arrow keys
+- [x] Per-note velocity with a velocity lane; new notes reuse the last velocity
+- [x] Piano roll showing 1, 2, 4 or 8 bars; notes can move across bar lines; Ctrl+wheel row height
+- [x] Key and scale highlighting
+- [x] Play notes on the computer keyboard (two octaves, tracker layout); step input with chords
+- [x] Shortcuts for everything common, listed under the "?" button
+- [x] Sequence: Shift+click ranges, copy / paste / clear, insert and delete bars, make a shared pattern unique
+- [x] File format v4 (velocity, key, scale)
+- [ ] Not done: horizontal scrolling inside a view (the view jumps by whole bars instead), snap-to-scale
 
 ## Phase 4: Input and output
 
@@ -68,5 +71,7 @@ filter cuts the right frequencies, not that it sounds good.
   effect rack would be more flexible; not needed yet.
 - Reverb and chorus come after the pan, so a hard-panned channel's reverb spreads to both sides (normal for a
   send-style reverb, but worth knowing).
+- Every note edit is recorded by snapshotting the channel's patterns before and after (`MainViewModel.EditChannel`).
+  Cheap because note lists are immutable; if songs ever get huge, snapshot only the patterns touched.
 - FM operators use `Math.Sin` per sample. Fine at current speeds (≥5× real time with everything switched on);
   a sine lookup table is the obvious optimisation if needed.

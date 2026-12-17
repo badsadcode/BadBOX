@@ -26,7 +26,7 @@ foreach (var theme in app.Themes.All)
     // Pretend we're mid-song so the playhead and highlights are visible.
     vm.SelectCell(vm.Channels[0].Cells[1]);
     vm.ShowPlayingBar(1);
-    vm.PlayheadTick = 6 * 24 + 10;
+    vm.Roll.SetPlayhead(vm.Song.TicksPerBar + 6 * 24 + 10);
     vm.AddNote(new BadBox.Core.Note(84, 14 * 24, 48)); // so Undo shows as enabled
 
     var window = new MainWindow { DataContext = vm, Width = 1360, Height = 880 };
@@ -69,19 +69,29 @@ foreach (var (file, setup) in new (string, Action<MainViewModel>)[]
     Console.WriteLine(path);
 }
 
-// A busier song in the default theme: many channels and bars, a loop, triplet grid.
+// A busier song in the default theme: 4-bar view, A minor highlighting, a selection, varied velocities.
 {
     app.Themes.Apply(app.Themes.All[0]);
     var vm = new MainViewModel(new AudioEngine(new NullAudioOutput("Headless preview")), app.Themes, dialogs: null);
-    for (int i = 0; i < 5; i++)
-        vm.DuplicateChannel(vm.Channels[i % 4]);
-    vm.BarCount = 24;
+    for (int i = 0; i < 2; i++)
+        vm.DuplicateChannel(vm.Channels[i]);
+    vm.BarCount = 16;
     vm.SetLoop(4, 7);
-    vm.SelectedGrid = vm.GridOptions.First(g => g.PerBeat == 3);
-    vm.SelectCell(vm.Channels[1].Cells[5]);
-    vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "Soft Pad"));
-    vm.Editor!.Pan.SetValue(-0.4);
-    vm.Editor.Tab = EditorTab.Effects;
+    vm.SelectedKey = MainViewModel.KeyOptions[9];
+    vm.SelectedScale = MainViewModel.ScaleOptions.First(o => o.Value == BadBox.Core.ScaleType.Minor);
+    vm.SelectCell(vm.Channels[0].Cells[0]);
+    vm.SelectedView = MainViewModel.ViewOptions.First(o => o.Value == 4);
+    vm.Roll.PaintVelocity(100, 0.45, true);
+    vm.Roll.PaintVelocity(200, 0.7, true);
+    vm.Roll.PointerDown(390 + 50, 72); vm.Roll.PointerUp();
+    vm.Roll.PointerDown(390 + 100, 76, shift: true); vm.Roll.PointerUp();
+    vm.Roll.SetCursor(2 * 384 + 96);
+    vm.Roll.SetPlayhead(3 * 384 + 120);
+    vm.ShowPlayingBar(3);
+    vm.ClickCell(vm.Channels[2].Cells[4], false);
+    vm.ClickCell(vm.Channels[3].Cells[5], true);
+    vm.SelectCell(vm.Channels[0].Cells[1]);
+    vm.Editor!.Tab = EditorTab.Pitch;
 
     var window = new MainWindow { DataContext = vm, Width = 1360, Height = 880 };
     window.Show();

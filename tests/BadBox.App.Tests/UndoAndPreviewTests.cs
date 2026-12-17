@@ -52,14 +52,14 @@ public class UndoAndPreviewTests
     }
 
     [AvaloniaFact]
-    public void Clicking_a_note_deletes_it_and_undo_brings_it_back()
+    public void Right_clicking_a_note_deletes_it_and_undo_brings_it_back()
     {
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(0, 0)); // Lead bar 1 starts with A4 (69) at step 0
         int before = h.ViewModel.SelectedNotes.Length;
 
-        h.Window.MouseDown(h.RollPoint(69, 0), MouseButton.Left);
-        h.Window.MouseUp(h.RollPoint(69, 0), MouseButton.Left);
+        h.Window.MouseDown(h.RollPoint(69, 0), MouseButton.Right);
+        h.Window.MouseUp(h.RollPoint(69, 0), MouseButton.Right);
         h.Pump();
         Assert.Equal(before - 1, h.ViewModel.SelectedNotes.Length);
 
@@ -158,7 +158,7 @@ public class UndoAndPreviewTests
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(0, 0));
         var notesBefore = h.ViewModel.SelectedNotes;
-        var keyColumn = h.Roll.TranslatePoint(new Point(10, Controls.PianoRoll.RowTop(72) + 5), h.Window)!.Value;
+        var keyColumn = h.Roll.TranslatePoint(new Point(10, h.Roll.RowTop(72) + 5), h.Window)!.Value;
 
         h.Window.MouseDown(keyColumn, MouseButton.Left);
         h.Window.MouseUp(keyColumn, MouseButton.Left);

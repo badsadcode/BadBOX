@@ -16,9 +16,12 @@ namespace BadBox.Audio;
 /// </remarks>
 public sealed class LiveMixer(int sampleRate) : ISampleSource
 {
-    private sealed record PreviewNote(Instrument Instrument, int Pitch, long LengthSamples, float Volume, float Pan);
+    /// <summary>A note to start (Release = false) or a held note to let go (Release = true).</summary>
+    private sealed record PreviewNote(Instrument Instrument, int Pitch, long LengthSamples, float Volume, float Pan,
+        int? HoldKey = null, bool Release = false);
 
     private readonly ConcurrentQueue<PreviewNote> _incoming = new();
+    private readonly Dictionary<int, List<Voice>> _held = []; // audio thread only
     private readonly ChannelProcessor _preview = new(id: -1, sampleRate);
     private readonly MasterBus _master = new(sampleRate);
     private Instrument _previewInstrument = new();
@@ -48,6 +51,15 @@ public sealed class LiveMixer(int sampleRate) : ISampleSource
         _incoming.Enqueue(new PreviewNote(instrument, pitch, lengthSamples, volume, pan));
     }
 
+    /// <summary>
+    /// Starts a note that sounds until <see cref="ReleaseNote"/> with the same key: for playing on the computer keyboard.
+    /// </summary>
+    public void HoldNote(int key, Instrument instrument, int pitch, float volume = 0.8f, float pan = 0f) =>
+        _incoming.Enqueue(new PreviewNote(instrument, pitch, long.MaxValue, volume, pan, key));
+
+    public void ReleaseNote(int key) =>
+        _incoming.Enqueue(new PreviewNote(_previewInstrument, 0, 0, 0, 0, key, Release: true));
+
     public void Read(Span<float> stereo)
     {
         if (_sequencer is { } sequencer)
@@ -59,9 +71,22 @@ public sealed class LiveMixer(int sampleRate) : ISampleSource
         _preview.BeginBlock(frames);
         while (_incoming.TryDequeue(out var note))
         {
+            if (note.Release)
+            {
+                if (note.HoldKey is { } key && _held.Remove(key, out var voices))
+                    voices.ForEach(v => v.Release());
+                continue;
+            }
             _previewInstrument = note.Instrument;
             _preview.SetMix(note.Pan, note.Volume, snap: true);
-            _preview.NoteOn(note.Instrument, note.Pitch, note.LengthSamples);
+            List<Voice>? started = note.HoldKey is null ? null : [];
+            _preview.NoteOn(note.Instrument, note.Pitch, note.LengthSamples, started: started);
+            if (note.HoldKey is { } holdKey && started is not null)
+            {
+                if (_held.Remove(holdKey, out var previous))
+                    previous.ForEach(v => v.Release());
+                _held[holdKey] = started;
+            }
         }
         _preview.RenderVoices(0, frames);
         _preview.FinishBlock(stereo, frames, _previewInstrument, tempo: 120);

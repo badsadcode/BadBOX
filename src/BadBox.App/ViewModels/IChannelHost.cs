@@ -10,4 +10,10 @@ public interface IChannelHost
     void ChannelSettingsChanged(ChannelRowViewModel row);
 
     void SelectCell(SequenceCellViewModel cell);
+
+    /// <summary>Gives a bar its own copy of a pattern that other bars share, so it can be changed separately.</summary>
+    void MakePatternUnique(SequenceCellViewModel cell);
+
+    void InsertBar(int bar);
+    void DeleteBar(int bar);
 }

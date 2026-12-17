@@ -51,11 +51,22 @@ public sealed class Harness
 
     public SequenceCellViewModel Cell(int channel, int bar) => ViewModel.Channels[channel].Cells[bar];
 
-    /// <summary>Window coordinates of a point a few ticks after <paramref name="tick"/> in a pitch's row of the piano roll.</summary>
+    /// <summary>
+    /// Window coordinates of a point a few ticks after <paramref name="tick"/> (view ticks: from the start of
+    /// the first bar shown) in a pitch's row of the piano roll.
+    /// </summary>
     public Point RollPoint(int pitch, int tick)
     {
-        double tickWidth = (Roll.Bounds.Width - PianoRoll.KeyWidth) / Roll.TicksPerBar;
-        var local = new Point(PianoRoll.KeyWidth + (tick + 4) * tickWidth, PianoRoll.RowTop(pitch) + PianoRoll.RowHeight / 2);
+        // Like a person would: scroll the row into view first if it's hidden.
+        var scroller = Window.FindControl<ScrollViewer>("RollScroller")!;
+        double rowTop = Roll.RowTop(pitch);
+        if (rowTop < scroller.Offset.Y || rowTop + Roll.RowHeight > scroller.Offset.Y + scroller.Viewport.Height)
+        {
+            scroller.Offset = new Vector(0, Math.Max(0, rowTop - scroller.Viewport.Height / 2));
+            Pump();
+        }
+        double tickWidth = (Roll.Bounds.Width - PianoRoll.KeyWidth) / ViewModel.Roll.ViewTicks;
+        var local = new Point(PianoRoll.KeyWidth + (tick + 4) * tickWidth, rowTop + Roll.RowHeight / 2);
         return Roll.TranslatePoint(local, Window)!.Value;
     }
 

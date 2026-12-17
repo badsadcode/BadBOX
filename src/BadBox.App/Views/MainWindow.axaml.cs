@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using BadBox.App.Controls;
+using Avalonia.Layout;
 using BadBox.App.ViewModels;
 
 namespace BadBox.App.Views;
@@ -12,23 +12,57 @@ public partial class MainWindow : Window
     /// <summary>Width of one bar column in the sequence grid (cell 50 + margins 3 + 3). Must match the XAML.</summary>
     public const double BarWidth = 56;
 
+    /// <summary>
+    /// Computer keyboard as a piano, tracker style: the bottom letter row is the white keys from C, the row above
+    /// it the black keys; the Q row is the next octave up, with the number row as its black keys.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Key, int> PianoKeys = new Dictionary<Key, int>
+    {
+        [Key.Z] = 0, [Key.S] = 1, [Key.X] = 2, [Key.D] = 3, [Key.C] = 4, [Key.V] = 5, [Key.G] = 6,
+        [Key.B] = 7, [Key.H] = 8, [Key.N] = 9, [Key.J] = 10, [Key.M] = 11, [Key.OemComma] = 12,
+        [Key.Q] = 12, [Key.D2] = 13, [Key.W] = 14, [Key.D3] = 15, [Key.E] = 16, [Key.R] = 17, [Key.D5] = 18,
+        [Key.T] = 19, [Key.D6] = 20, [Key.Y] = 21, [Key.D7] = 22, [Key.U] = 23, [Key.I] = 24,
+    };
+
+    /// <summary>Shown by the "?" button. Keep in step with <see cref="OnPreviewKeyDown"/>.</summary>
+    private static readonly (string Keys, string Action)[] Shortcuts =
+    [
+        ("Space", "Play / stop"),
+        ("Ctrl+Z, Ctrl+Y", "Undo, redo"),
+        ("Ctrl+S, Ctrl+O, Ctrl+E", "Save, open, export WAV"),
+        ("Z S X D C … / Q 2 W 3 E …", "Play notes (two octaves)"),
+        ("Page Up / Down", "Keyboard octave"),
+        ("Click / Shift+click", "Select a note / add to selection"),
+        ("Shift+drag", "Box-select notes"),
+        ("Drag a note / its end", "Move / resize"),
+        ("Ctrl+drag a note", "Copy it"),
+        ("Right-click (drag)", "Delete notes"),
+        ("↑ ↓ (Shift: octave)", "Transpose selection"),
+        ("← →", "Move selection by the grid"),
+        ("Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V", "Select all, copy, cut, paste"),
+        ("Ctrl+D", "Duplicate selection after itself"),
+        ("Delete", "Delete selection"),
+        ("Esc", "Clear selection"),
+        ("Ctrl+wheel on the roll", "Taller / shorter rows"),
+        ("Sequence: Shift+click", "Select boxes to copy, paste, clear"),
+    ];
+
     private int? _loopAnchor;
+    private bool _shiftDown;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        // The piano roll reports edits; the view model owns the song and applies them.
-        Roll.NoteAdded += note => ViewModel?.AddNote(note);
-        Roll.NoteRemoved += note => ViewModel?.RemoveNote(note);
-        Roll.NoteResized += (oldNote, newNote) => ViewModel?.ResizeNote(oldNote, newNote);
         Roll.PitchAuditioned += pitch => ViewModel?.Audition(pitch);
+        Roll.Activated += () => { if (ViewModel is { } vm) vm.ActiveArea = MainViewModel.Area.Roll; };
         WaveEditor.WaveDrawn += wave => ViewModel?.Editor?.SetCustomWave(wave);
 
         // The presets menu is rebuilt each time it opens, so newly saved user presets show up.
         var presetMenu = new MenuFlyout();
         presetMenu.Opening += (_, _) => FillPresetMenu(presetMenu);
         PresetButton.Flyout = presetMenu;
+        FillShortcutList();
 
         // Loop selection: press on a bar number, drag, release.
         BarStrip.PointerPressed += OnBarStripPressed;
@@ -36,22 +70,66 @@ public partial class MainWindow : Window
         BarStrip.PointerReleased += OnBarStripReleased;
         BarStrip.DoubleTapped += (_, _) => ViewModel?.LoopWholeSongCommand.Execute(null);
 
-        // Space = play/stop. Handled on the way *down* to the focused control (tunnel), so it works even when a
-        // button has focus (which would otherwise treat Space as a click), but not while typing in a text box.
+        // Keys are handled on the way *down* to the focused control (tunnel), so shortcuts work whatever has
+        // focus (a focused button would otherwise take Space as a click), except while typing in a text box.
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnPreviewKeyUp, RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => ViewModel?.ReleaseAllKeys(); // no stuck notes when switching windows
 
         // Start with the middle of the keyboard in view rather than the top octave.
-        Opened += (_, _) => RollScroller.Offset = new Vector(0, PianoRoll.RowTop(84));
+        Opened += (_, _) => RollScroller.Offset = new Vector(0, Roll.RowTop(84));
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Space || e.KeyModifiers != KeyModifiers.None || e.Source is TextBox || ViewModel is not { } vm)
+        _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        if (e.Source is TextBox || ViewModel is not { } vm)
             return;
-        vm.TogglePlayCommand.Execute(null);
-        e.Handled = true;
+
+        bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        bool plain = e.KeyModifiers == KeyModifiers.None;
+        bool handled = true;
+
+        switch (e.Key)
+        {
+            case Key.Space when plain: vm.TogglePlayCommand.Execute(null); break;
+            case Key.A when ctrl: vm.SelectAll(); break;
+            case Key.C when ctrl: vm.Copy(); break;
+            case Key.X when ctrl: vm.Cut(); break;
+            case Key.V when ctrl: vm.Paste(); break;
+            case Key.D when ctrl: vm.Duplicate(); break;
+            case Key.Delete or Key.Back when !ctrl: vm.DeleteSelection(); break;
+            case Key.Escape: vm.Escape(); break;
+            case Key.Up when !ctrl: vm.Arrow(0, -1, shift); break;
+            case Key.Down when !ctrl: vm.Arrow(0, 1, shift); break;
+            case Key.Left when !ctrl: vm.Arrow(-1, 0, shift); break;
+            case Key.Right when !ctrl: vm.Arrow(1, 0, shift); break;
+            case Key.PageUp: vm.OctaveUpCommand.Execute(null); break;
+            case Key.PageDown: vm.OctaveDownCommand.Execute(null); break;
+            default:
+                if (plain && PianoKeys.TryGetValue(e.Key, out int semitone))
+                    vm.KeyboardNoteDown((int)e.Key, semitone);
+                else
+                    handled = false; // leave everything else (Ctrl+Z, Tab…) to the normal handlers
+                break;
+        }
+        e.Handled = handled;
+    }
+
+    private void OnPreviewKeyUp(object? sender, KeyEventArgs e)
+    {
+        _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        if (PianoKeys.ContainsKey(e.Key))
+            ViewModel?.KeyboardNoteUp((int)e.Key); // even in a text box: never leave a note stuck
+    }
+
+    private void OnCellClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: SequenceCellViewModel cell } && ViewModel is { } vm)
+            vm.ClickCell(cell, _shiftDown);
     }
 
     private void OnCellWheel(object? sender, PointerWheelEventArgs e)
@@ -60,6 +138,21 @@ public partial class MainWindow : Window
         {
             vm.ChangePattern(cell, e.Delta.Y > 0 ? +1 : -1);
             e.Handled = true;
+        }
+    }
+
+    private void FillShortcutList()
+    {
+        ShortcutList.RowDefinitions = new RowDefinitions(string.Join(",", Shortcuts.Select(_ => "Auto")));
+        for (int i = 0; i < Shortcuts.Length; i++)
+        {
+            var keys = new TextBlock { Text = Shortcuts[i].Keys, FontWeight = Avalonia.Media.FontWeight.SemiBold };
+            var action = new TextBlock { Text = Shortcuts[i].Action, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(keys, i);
+            Grid.SetRow(action, i);
+            Grid.SetColumn(action, 1);
+            ShortcutList.Children.Add(keys);
+            ShortcutList.Children.Add(action);
         }
     }
 

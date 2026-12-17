@@ -27,7 +27,7 @@ public sealed record GridOption(string Name, int PerBeat)
 /// 3. Edits that change the song's shape (channels, bars, loop) use <see cref="EditStructure"/>, which records
 ///    the whole shape before and after and rebuilds the grid.
 /// </remarks>
-public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDisposable
+public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHost, IDisposable
 {
     private static readonly TimeSpan QuickMerge = TimeSpan.FromSeconds(1.5);
 
@@ -37,7 +37,6 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     private readonly PresetStore _presets;
     private readonly DispatcherTimer _playheadTimer;
     private int _playingBar = -1;
-    private int _gesture; // identifies one "add a note and drag it longer" gesture
 
     public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null)
     {
@@ -49,6 +48,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         SelectedTheme = themes.Current;
         _playheadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
         History.Changed += OnHistoryChanged;
+        Roll = new PianoRollViewModel(this);
 
         StatusText = engine.HasDevice
             ? "Click a box to edit that bar. Click the grid to add notes. Drag across bar numbers to set the loop."
@@ -57,6 +57,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     }
 
     public Song Song { get; private set; } = null!;
+
+    /// <summary>The piano roll: view, selection and note editing.</summary>
+    public PianoRollViewModel Roll { get; }
     public UndoHistory History { get; } = new();
     public ObservableCollection<ChannelRowViewModel> Channels { get; } = [];
     public ObservableCollection<BarHeaderViewModel> Bars { get; } = [];
@@ -82,9 +85,6 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
 
     /// <summary>Notes of the pattern under the selected cell; what the piano roll shows.</summary>
     [ObservableProperty] public partial ImmutableArray<Note> SelectedNotes { get; private set; } = ImmutableArray<Note>.Empty;
-
-    /// <summary>Tick within the selected bar that is playing right now, or -1.</summary>
-    [ObservableProperty] public partial int PlayheadTick { get; set; } = -1;
 
     public int TicksPerBar => Song.TicksPerBar;
     public int TicksPerBeat => Song.TicksPerBeat;
@@ -239,6 +239,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
             Song.GridPerBeat = value.PerBeat;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GridTicks));
+            Roll.Refresh();
         }
     }
 
@@ -371,6 +372,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         for (int bar = 0; bar < Song.BarCount; bar++)
             Bars.Add(new BarHeaderViewModel(bar));
         _playingBar = -1;
+        _rangeAnchor = null;
         RefreshLoop();
 
         OnPropertyChanged(nameof(BarCount));
@@ -392,11 +394,15 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         if (SelectedCell is not null)
             SelectedCell.IsSelected = false;
         cell.IsSelected = true;
+        bool channelChanged = SelectedCell?.Row.Channel != cell.Row.Channel;
         SelectedCell = cell;
         if (Editor is null)
             Editor = new ChannelEditorViewModel(cell.Row.Channel, History, FocusChannel);
         else
             Editor.ShowChannel(cell.Row.Channel);
+        if (channelChanged)
+            Roll.ClearSelection();
+        Roll.EnsureBarVisible(cell.Bar);
         RefreshSelectedNotes();
     }
 
@@ -416,12 +422,15 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     {
         if (CellFor(channel, bar) is not { } cell)
             return;
-        cell.RefreshAppearance();
-        if (cell != SelectedCell)
+        // Note edits can create patterns in several bars; refresh the whole row.
+        foreach (var other in cell.Row.Cells)
+            other.RefreshAppearance();
+        if (cell.Row.Channel != SelectedCell?.Row.Channel || cell.Bar < Roll.FirstBar || cell.Bar >= Roll.FirstBar + Roll.ShownBars)
         {
             SelectCell(cell);
             return;
         }
+        Roll.Refresh();
         RefreshSelectedNotes();
         OnPropertyChanged(nameof(PatternLabel));
     }
@@ -460,52 +469,24 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     [RelayCommand] private void NextPattern() { if (SelectedCell is { } c) ChangePattern(c, +1); }
     [RelayCommand] private void PreviousPattern() { if (SelectedCell is { } c) ChangePattern(c, -1); }
 
-    // ---- Note editing (called by the piano roll) ----------------------------------------------
+    // ---- Note editing -------------------------------------------------------------------------
 
+    /// <summary>Adds a note to the selected bar (the piano roll's mouse gestures go through <see cref="Roll"/> instead).</summary>
     public void AddNote(Note note)
     {
         if (SelectedCell is not { } cell)
             return;
         var channel = cell.Row.Channel;
         int bar = cell.Bar;
-        int numberBefore = channel.Sequence[bar];
-        var pattern = EnsurePattern(channel, bar);
-        int numberAfter = channel.Sequence[bar];
-
-        pattern.Add(note);
-        ShowEdit(channel, bar);
+        EditChannel(channel, bar, "Add note", () => EnsurePattern(channel, bar).Add(note));
         Preview(channel, note);
-
-        History.Push("Add note",
-            () => { pattern.Remove(note); SetPatternNumber(channel, bar, numberBefore); },
-            () => { SetPatternNumber(channel, bar, numberAfter); pattern.Add(note); ShowEdit(channel, bar); },
-            mergeKey: $"note gesture {++_gesture}");
     }
 
     public void RemoveNote(Note note)
     {
-        if (SelectedCell is not { } cell || cell.Row.Channel.PatternAt(cell.Bar) is not { } pattern || !pattern.Remove(note))
+        if (SelectedCell is not { } cell || cell.Row.Channel.PatternAt(cell.Bar) is not { } pattern || !pattern.Notes.Contains(note))
             return;
-        var channel = cell.Row.Channel;
-        int bar = cell.Bar;
-        ShowEdit(channel, bar);
-        History.Push("Delete note",
-            () => { pattern.Add(note); ShowEdit(channel, bar); },
-            () => { pattern.Remove(note); ShowEdit(channel, bar); });
-    }
-
-    public void ResizeNote(Note oldNote, Note newNote)
-    {
-        if (SelectedCell is not { } cell || cell.Row.Channel.PatternAt(cell.Bar) is not { } pattern)
-            return;
-        var channel = cell.Row.Channel;
-        int bar = cell.Bar;
-        pattern.Replace(oldNote, newNote);
-        ShowEdit(channel, bar);
-        History.Push("Resize note",
-            () => { pattern.Replace(newNote, oldNote); ShowEdit(channel, bar); },
-            () => { pattern.Replace(oldNote, newNote); ShowEdit(channel, bar); },
-            mergeKey: $"note gesture {_gesture}");
+        EditChannel(cell.Row.Channel, cell.Bar, "Delete note", () => pattern.Remove(note));
     }
 
     /// <summary>Plays a pitch on the selected channel's instrument, e.g. when the keyboard column is clicked.</summary>
@@ -519,7 +500,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
     {
         // As long as the note, within limits: very short is hard to hear, very long gets annoying.
         double seconds = Math.Clamp(note.Length * Song.SecondsPerTick, 0.12, 0.6);
-        _engine.Preview(channel, note.Pitch, seconds);
+        _engine.Preview(channel, note.Pitch, seconds, note.Velocity);
     }
 
     /// <summary>Drawing into an empty bar gives it a brand-new pattern, so you can just start drawing.</summary>
@@ -530,6 +511,339 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         channel.Patterns.Add(new Pattern());
         channel.Sequence[bar] = channel.Patterns.Count;
         return channel.PatternAt(bar)!;
+    }
+
+    // ---- IRollHost: how the piano roll edits the song ---------------------------------------
+
+    Channel? IRollHost.EditedChannel => SelectedCell?.Row.Channel;
+
+    void IRollHost.SelectBar(int bar)
+    {
+        if (SelectedCell is { } cell && cell.Bar != bar && bar >= 0 && bar < cell.Row.Cells.Count)
+            SelectCell(cell.Row.Cells[bar]);
+    }
+
+    void IRollHost.PreviewNote(Channel channel, int pitch, int lengthTicks, double velocity) =>
+        Preview(channel, new Note(pitch, 0, lengthTicks, velocity));
+
+    /// <summary>A channel's patterns, their notes and its sequence: everything a note edit can change.</summary>
+    private sealed record ChannelState(Pattern[] Patterns, ImmutableArray<Note>[] Notes, int[] Sequence);
+
+    private static ChannelState Capture(Channel channel) =>
+        new([.. channel.Patterns], [.. channel.Patterns.Select(p => p.Notes)], (int[])channel.Sequence.Clone());
+
+    private static void Restore(Channel channel, ChannelState state)
+    {
+        channel.Patterns.Clear();
+        channel.Patterns.AddRange(state.Patterns);
+        for (int i = 0; i < state.Patterns.Length; i++)
+            state.Patterns[i].Notes = state.Notes[i];
+        channel.Sequence = (int[])state.Sequence.Clone();
+    }
+
+    /// <summary>
+    /// Runs a note edit and records it for undo by capturing the channel before and after. Cheap, because
+    /// note lists are immutable and are shared, not copied. One mechanism for every kind of note edit
+    /// (add, delete, move, resize, paste, velocity…), so undo can't get out of step with what happened.
+    /// </summary>
+    public void EditChannel(Channel channel, int bar, string name, Action change, string? mergeKey = null, TimeSpan? mergeWindow = null)
+    {
+        var before = Capture(channel);
+        change();
+        var after = Capture(channel);
+        ShowEdit(channel, bar);
+        History.Push(name,
+            () => { Restore(channel, before); ShowEdit(channel, bar); },
+            () => { Restore(channel, after); ShowEdit(channel, bar); },
+            mergeKey, mergeWindow);
+    }
+
+    // ---- Key, scale and view ------------------------------------------------------------------
+
+    public static IReadOnlyList<Option<int>> KeyOptions { get; } = [.. Scales.KeyNames.Select((name, i) => new Option<int>(i, name))];
+    public static IReadOnlyList<Option<ScaleType>> ScaleOptions { get; } =
+        [.. Enum.GetValues<ScaleType>().Select(s => new Option<ScaleType>(s, Scales.Name(s)))];
+    public static IReadOnlyList<Option<int>> ViewOptions { get; } =
+        [.. PianoRollViewModel.ViewSizes.Select(n => new Option<int>(n, n == 1 ? "1 bar" : $"{n} bars"))];
+
+    public Option<int> SelectedKey
+    {
+        get => KeyOptions[Song.Key];
+        set
+        {
+            if (value is null || value.Value == Song.Key)
+                return;
+            int from = Song.Key, to = value.Value;
+            SetKeyAndScale(to, Song.Scale);
+            var scale = Song.Scale;
+            History.Push("Change key", () => SetKeyAndScale(from, scale), () => SetKeyAndScale(to, scale));
+        }
+    }
+
+    public Option<ScaleType> SelectedScale
+    {
+        get => ScaleOptions.First(o => o.Value == Song.Scale);
+        set
+        {
+            if (value is null || value.Value == Song.Scale)
+                return;
+            var from = Song.Scale;
+            var to = value.Value;
+            int key = Song.Key;
+            SetKeyAndScale(key, to);
+            History.Push("Change scale", () => SetKeyAndScale(key, from), () => SetKeyAndScale(key, to));
+        }
+    }
+
+    private void SetKeyAndScale(int key, ScaleType scale)
+    {
+        Song.Key = key;
+        Song.Scale = scale;
+        OnPropertyChanged(nameof(SelectedKey));
+        OnPropertyChanged(nameof(SelectedScale));
+        Roll.Refresh();
+    }
+
+    /// <summary>How many bars the piano roll shows. A view setting: not saved, not undoable.</summary>
+    public Option<int> SelectedView
+    {
+        get => ViewOptions.First(o => o.Value == Roll.VisibleBars);
+        set
+        {
+            if (value is null || value.Value == Roll.VisibleBars)
+                return;
+            Roll.VisibleBars = value.Value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectionTitle));
+        }
+    }
+
+    // ---- Computer keyboard: play and step input ------------------------------------------------
+
+    private readonly HashSet<int> _heldKeys = [];
+    private bool _insertedSinceAdvance;
+
+    /// <summary>Octave of the lower keyboard row (Z = C of this octave); the upper row (Q…) is one higher.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OctaveLabel))]
+    public partial int KeyboardOctave { get; set; } = 3;
+
+    public string OctaveLabel => $"C{KeyboardOctave}";
+
+    /// <summary>When on, notes played on the computer keyboard are written at the cursor, which then moves on.</summary>
+    [ObservableProperty] public partial bool StepInput { get; set; }
+
+    [RelayCommand] private void OctaveUp() => KeyboardOctave = Math.Min(6, KeyboardOctave + 1);
+    [RelayCommand] private void OctaveDown() => KeyboardOctave = Math.Max(1, KeyboardOctave - 1);
+
+    /// <summary>A piano key on the computer keyboard went down. <paramref name="semitone"/> counts from the lower row's C.</summary>
+    public void KeyboardNoteDown(int key, int semitone)
+    {
+        if (SelectedCell is not { } cell || !_heldKeys.Add(key))
+            return; // ignore key repeat
+        int pitch = Math.Clamp((KeyboardOctave + 1) * 12 + semitone, PianoRollViewModel.LowestPitch, PianoRollViewModel.HighestPitch);
+        _engine.HoldNote(key, cell.Row.Channel, pitch);
+        if (StepInput && !IsPlaying)
+        {
+            Roll.InsertAtCursor(pitch); // keys held together land together: a chord
+            _insertedSinceAdvance = true;
+        }
+    }
+
+    public void KeyboardNoteUp(int key)
+    {
+        if (!_heldKeys.Remove(key))
+            return;
+        _engine.ReleaseNote(key);
+        if (_heldKeys.Count == 0 && _insertedSinceAdvance)
+        {
+            _insertedSinceAdvance = false;
+            Roll.AdvanceCursor();
+        }
+    }
+
+    /// <summary>Lets go of every held key, e.g. when the window loses focus mid-note.</summary>
+    public void ReleaseAllKeys()
+    {
+        foreach (int key in _heldKeys.ToList())
+            KeyboardNoteUp(key);
+    }
+
+    // ---- Shortcuts: routed to whichever area was used last ------------------------------------
+
+    public enum Area { Sequence, Roll }
+
+    /// <summary>The area that was clicked last; copy, paste, delete and the arrow keys act there.</summary>
+    [ObservableProperty] public partial Area ActiveArea { get; set; } = Area.Roll;
+
+    public void Copy() { if (ActiveArea == Area.Roll) Roll.Copy(); else CopyCells(); }
+    public void Cut() { if (ActiveArea == Area.Roll) Roll.Cut(); else { CopyCells(); ClearCells(); } }
+    public void Paste() { if (ActiveArea == Area.Roll) Roll.Paste(); else PasteCells(); }
+    public void DeleteSelection() { if (ActiveArea == Area.Roll) Roll.DeleteSelection(); else ClearCells(); }
+    public void SelectAll() { if (ActiveArea == Area.Roll) Roll.SelectAll(); else SelectAllCells(); }
+    public void Duplicate() { if (ActiveArea == Area.Roll) Roll.Duplicate(); }
+
+    public void Escape()
+    {
+        Roll.ClearSelection();
+        ClearRange();
+    }
+
+    /// <summary>Arrow keys. Roll: up/down transpose (big = octave), left/right move by the grid. Sequence: move the selected box.</summary>
+    public void Arrow(int dx, int dy, bool big)
+    {
+        if (ActiveArea == Area.Roll)
+        {
+            if (dy != 0)
+                Roll.Transpose(-dy * (big ? 12 : 1));
+            else
+                Roll.Nudge(dx);
+            return;
+        }
+        if (SelectedCell is not { } cell)
+            return;
+        int row = Math.Clamp(cell.Row.Index + dy, 0, Channels.Count - 1);
+        int bar = Math.Clamp(cell.Bar + dx, 0, Song.BarCount - 1);
+        SelectCell(Channels[row].Cells[bar]);
+    }
+
+    // ---- Sequence: range selection, copy/paste, bars -----------------------------------------
+
+    private (int Row, int Bar)? _rangeAnchor;
+    private (int Row, int Bar) _rangeEnd;
+    private static int[][]? s_cellClipboard; // [row][bar] pattern numbers
+
+    /// <summary>Clicking a box: plain click selects it; with Shift, extends a rectangular range from the last one.</summary>
+    public void ClickCell(SequenceCellViewModel cell, bool shift)
+    {
+        ActiveArea = Area.Sequence;
+        if (shift && SelectedCell is { } anchor)
+        {
+            _rangeAnchor ??= (anchor.Row.Index, anchor.Bar);
+            _rangeEnd = (cell.Row.Index, cell.Bar);
+            ShowRange();
+            return;
+        }
+        ClearRange();
+        SelectCell(cell);
+    }
+
+    private ((int Row, int Bar) TopLeft, (int Row, int Bar) BottomRight) Range()
+    {
+        if (_rangeAnchor is not { } a)
+        {
+            var c = SelectedCell!;
+            return ((c.Row.Index, c.Bar), (c.Row.Index, c.Bar));
+        }
+        return ((Math.Min(a.Row, _rangeEnd.Row), Math.Min(a.Bar, _rangeEnd.Bar)),
+                (Math.Max(a.Row, _rangeEnd.Row), Math.Max(a.Bar, _rangeEnd.Bar)));
+    }
+
+    private void ShowRange()
+    {
+        var (from, to) = Range();
+        foreach (var row in Channels)
+            foreach (var cell in row.Cells)
+                cell.IsInRange = _rangeAnchor is not null
+                    && row.Index >= from.Row && row.Index <= to.Row && cell.Bar >= from.Bar && cell.Bar <= to.Bar;
+    }
+
+    private void ClearRange()
+    {
+        _rangeAnchor = null;
+        ShowRange();
+    }
+
+    private void SelectAllCells()
+    {
+        if (SelectedCell is null)
+            return;
+        _rangeAnchor = (0, 0);
+        _rangeEnd = (Channels.Count - 1, Song.BarCount - 1);
+        ShowRange();
+    }
+
+    public void CopyCells()
+    {
+        if (SelectedCell is null)
+            return;
+        var (from, to) = Range();
+        s_cellClipboard = [.. Enumerable.Range(from.Row, to.Row - from.Row + 1)
+            .Select(r => Song.Channels[r].Sequence[from.Bar..(to.Bar + 1)])];
+        StatusText = $"Copied {s_cellClipboard.Length * s_cellClipboard[0].Length} boxes.";
+    }
+
+    /// <summary>Pastes copied pattern numbers with the selected box as the top-left corner. Pasted bars share patterns with the originals.</summary>
+    public void PasteCells()
+    {
+        if (SelectedCell is not { } cell || s_cellClipboard is not { } clip)
+            return;
+        int row0 = cell.Row.Index, bar0 = cell.Bar;
+        EditStructure("Paste bars", () =>
+        {
+            for (int r = 0; r < clip.Length && row0 + r < Song.Channels.Count; r++)
+            {
+                var channel = Song.Channels[row0 + r];
+                for (int b = 0; b < clip[r].Length && bar0 + b < Song.BarCount; b++)
+                    channel.Sequence[bar0 + b] = Math.Min(clip[r][b], channel.Patterns.Count); // pattern must exist in this channel
+            }
+        });
+    }
+
+    public void ClearCells()
+    {
+        if (SelectedCell is null)
+            return;
+        var (from, to) = Range();
+        EditStructure("Clear bars", () =>
+        {
+            for (int r = from.Row; r <= to.Row; r++)
+                for (int b = from.Bar; b <= to.Bar; b++)
+                    Song.Channels[r].Sequence[b] = 0;
+        });
+    }
+
+    public void MakePatternUnique(SequenceCellViewModel cell)
+    {
+        var channel = cell.Row.Channel;
+        if (channel.PatternAt(cell.Bar) is not { } pattern)
+            return;
+        EditChannel(channel, cell.Bar, "Make pattern unique", () =>
+        {
+            channel.Patterns.Add(pattern.Clone());
+            channel.Sequence[cell.Bar] = channel.Patterns.Count;
+        });
+        StatusText = $"Bar {cell.Bar + 1} now has its own pattern {channel.Sequence[cell.Bar]}.";
+    }
+
+    /// <summary>Inserts an empty bar before <paramref name="bar"/> in every channel, moving later bars right.</summary>
+    public void InsertBar(int bar)
+    {
+        if (Song.BarCount >= Song.MaxBars)
+            return;
+        EditStructure("Insert bar", () =>
+        {
+            foreach (var channel in Song.Channels)
+                channel.Sequence = [.. channel.Sequence[..bar], 0, .. channel.Sequence[bar..]];
+            if (Song.LoopStart == 0 && Song.LoopLength == Song.BarCount)
+                Song.LoopLength++;
+            Song.BarCount++;
+        });
+    }
+
+    /// <summary>Removes a bar from every channel, moving later bars left.</summary>
+    public void DeleteBar(int bar)
+    {
+        if (Song.BarCount <= 1)
+            return;
+        EditStructure("Delete bar", () =>
+        {
+            foreach (var channel in Song.Channels)
+                channel.Sequence = [.. channel.Sequence[..bar], .. channel.Sequence[(bar + 1)..]];
+            if (Song.LoopStart == 0 && Song.LoopLength == Song.BarCount)
+                Song.LoopLength--;
+            Song.BarCount--;
+        });
     }
 
     // ---- Undo ---------------------------------------------------------------------------------
@@ -571,7 +885,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
             _playheadTimer.Stop();
             IsPlaying = false;
             ShowPlayingBar(-1);
-            PlayheadTick = -1;
+            Roll.SetPlayhead(-1);
         }
         else
         {
@@ -589,7 +903,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         int ticksPerBar = _engine.TicksPerBar;
         int bar = tick / ticksPerBar;
         ShowPlayingBar(bar);
-        PlayheadTick = SelectedCell?.Bar == bar ? tick % ticksPerBar : -1;
+        Roll.SetPlayhead(bar * Song.TicksPerBar + tick % ticksPerBar);
     }
 
     /// <summary>Highlights the column of the bar being played. Public so screenshots can fake playback.</summary>
@@ -676,6 +990,8 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IDispos
         OnPropertyChanged(nameof(Tempo));
         OnPropertyChanged(nameof(MasterVolume));
         OnPropertyChanged(nameof(SelectedGrid));
+        OnPropertyChanged(nameof(SelectedKey));
+        OnPropertyChanged(nameof(SelectedScale));
         OnPropertyChanged(nameof(GridTicks));
         OnPropertyChanged(nameof(TicksPerBeat));
     }

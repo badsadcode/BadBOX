@@ -43,12 +43,21 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     }
 
     /// <summary>Plays one note through a channel's instrument, volume and pan (even if muted: it's an audition).</summary>
-    public void Preview(Channel channel, int pitch, double seconds)
+    public void Preview(Channel channel, int pitch, double seconds, double velocity = 1)
     {
         // A private copy: the audio thread reads it while the UI may keep editing the original.
-        _mixer.Preview(channel.Instrument.Clone(), pitch, seconds, (float)channel.Volume, (float)channel.Pan);
+        _mixer.Preview(channel.Instrument.Clone(), pitch, seconds, (float)(channel.Volume * velocity), (float)channel.Pan);
         EnsureRunning();
     }
+
+    /// <summary>Starts a note held until <see cref="ReleaseNote"/> (playing on the computer keyboard).</summary>
+    public void HoldNote(int key, Channel channel, int pitch)
+    {
+        _mixer.HoldNote(key, channel.Instrument.Clone(), pitch, (float)channel.Volume, (float)channel.Pan);
+        EnsureRunning();
+    }
+
+    public void ReleaseNote(int key) => _mixer.ReleaseNote(key);
 
     private void EnsureRunning()
     {

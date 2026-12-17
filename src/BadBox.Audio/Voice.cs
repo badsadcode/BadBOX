@@ -75,6 +75,14 @@ internal sealed class Voice
 
     public bool IsFinished => _amp.IsDone;
 
+    /// <summary>Lets go of the note now (used for notes held on the computer keyboard, which have no fixed length).</summary>
+    public void Release()
+    {
+        _samplesUntilRelease = 0;
+        _amp.Release();
+        _filterEnvelope.Release();
+    }
+
     /// <summary>Adds this voice's output to <paramref name="destination"/>. Stops early once the note has faded out.</summary>
     public void Render(Span<float> destination)
     {

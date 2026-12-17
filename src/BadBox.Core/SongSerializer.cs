@@ -13,7 +13,7 @@ public static class SongSerializer
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new NoteJsonConverter() },
     };
 
     public static void Save(Song song, Stream stream) => JsonSerializer.Serialize(stream, song, Options);
@@ -45,7 +45,7 @@ public static class SongSerializer
             throw new InvalidDataException($"This song was saved by a newer version of BadBox (format {version}).");
         if (version < 2)
             MigrateV1ToV2(root);
-        // Version 2 → 3 only added fields with neutral defaults: nothing to convert.
+        // Versions 2 → 3 → 4 only added fields with neutral defaults: nothing to convert.
 
         var song = root.Deserialize<Song>(Options) ?? throw new InvalidDataException("The file does not contain a song.");
         song.FormatVersion = Song.CurrentFormatVersion;

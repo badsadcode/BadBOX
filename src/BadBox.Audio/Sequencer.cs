@@ -126,7 +126,7 @@ public sealed class Sequencer : ISampleSource
             {
                 // Notes past the end of the bar (e.g. after shortening the time signature) are kept but silent.
                 if (note.Start == tickInBar && note.Start < ticksPerBar)
-                    _channels[c].NoteOn(channel.Instrument, note.Pitch, (long)(note.Length * samplesPerTick));
+                    _channels[c].NoteOn(channel.Instrument, note.Pitch, (long)(note.Length * samplesPerTick), note.Velocity);
             }
         }
     }

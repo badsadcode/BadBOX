@@ -10,8 +10,10 @@ public sealed class Song
     /// 1: positions in grid steps. 2: positions in ticks; channel volume/pan/solo; loop; master volume.
     /// 3: full instruments (FM, filter, unison, vibrato, glide, pitch envelope, effects). Only adds fields with
     ///    neutral defaults, so version 2 files load as they are.
+    /// 4: note velocity; song key and scale. Also only new fields with neutral defaults. The version still goes
+    ///    up so an older BadBox refuses the file instead of silently dropping velocities.
     /// </summary>
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 4;
 
     /// <summary>
     /// Timing resolution. 96 divides evenly by 2, 3, 4, 6, 8, 12, 16, 24 and 32, so every common grid
@@ -41,6 +43,11 @@ public sealed class Song
     /// <summary>Number of bars in the loop.</summary>
     public int LoopLength { get; set; } = 8;
 
+    /// <summary>Key note of the song, 0 = C … 11 = B. With <see cref="Scale"/>, highlights fitting notes in the editor.</summary>
+    public int Key { get; set; }
+
+    public ScaleType Scale { get; set; } = ScaleType.Chromatic;
+
     /// <summary>Master output level, 0 to 1.</summary>
     public double MasterVolume { get; set; } = 0.8;
 
@@ -66,6 +73,7 @@ public sealed class Song
         LoopStart = Math.Clamp(LoopStart, 0, BarCount - 1);
         LoopLength = Math.Clamp(LoopLength, 1, BarCount - LoopStart);
         MasterVolume = Math.Clamp(MasterVolume, 0, 1);
+        Key = ((Key % 12) + 12) % 12;
 
         foreach (var channel in Channels)
         {

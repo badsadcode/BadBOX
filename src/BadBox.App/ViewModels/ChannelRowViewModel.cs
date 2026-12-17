@@ -18,7 +18,7 @@ public sealed partial class ChannelRowViewModel : ViewModelBase
         Index = index;
         _host = host;
         for (int bar = 0; bar < barCount; bar++)
-            Cells.Add(new SequenceCellViewModel(this, bar, host.SelectCell));
+            Cells.Add(new SequenceCellViewModel(this, bar, host));
         RefreshTheme(themes);
     }
 

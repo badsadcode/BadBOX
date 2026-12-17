@@ -123,10 +123,10 @@ public class SongShapeTests
         h.ViewModel.BeatsPerBar = 3;
         h.Pump();
 
-        Assert.Equal(3 * Song.TicksPerBeat, h.Roll.TicksPerBar);
+        Assert.Equal(3 * Song.TicksPerBeat, h.ViewModel.Roll.TicksPerBar);
         h.ViewModel.UndoCommand.Execute(null);
         h.Pump();
-        Assert.Equal(4 * Song.TicksPerBeat, h.Roll.TicksPerBar);
+        Assert.Equal(4 * Song.TicksPerBeat, h.ViewModel.Roll.TicksPerBar);
     }
 
     [AvaloniaFact]
