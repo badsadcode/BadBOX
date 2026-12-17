@@ -95,9 +95,9 @@ public class TypedValueTests
     public void Clicking_the_value_and_typing_works_in_the_real_panel()
     {
         var h = new Harness();
-        var row = h.Window.GetVisualDescendantsOfType<ParamSlider>().First(p => p.DataContext == h.ViewModel.Editor!.Volume);
+        var knob = h.Window.GetVisualDescendantsOfType<ParamKnob>().First(p => p.DataContext == h.ViewModel.Editor!.Volume);
 
-        row.BeginTyping();
+        knob.BeginTyping();
         h.Pump();
         h.Window.KeyTextInput("55");
         h.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -161,15 +161,15 @@ public class ValueSliderInputTests
     }
 
     [AvaloniaFact]
-    public void Stepped_sliders_step_one_choice_at_a_time()
+    public void Stepped_knobs_step_one_choice_at_a_time()
     {
         var h = new Harness();
         var editor = h.ViewModel.Editor!;
         editor.Tab = EditorTab.Effects;
         h.Pump();
-        var row = h.Window.GetVisualDescendantsOfType<ParamSlider>().First(p => p.DataContext == editor.DelayTime);
-        var slider = row.GetVisualDescendantsOfType<ValueSlider>().Single();
-        slider.Focus();
+        var row = h.Window.GetVisualDescendantsOfType<ParamKnob>().First(p => p.DataContext == editor.DelayTime);
+        var knob = row.GetVisualDescendantsOfType<Knob>().Single();
+        knob.Focus();
 
         h.Window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
         h.Pump();

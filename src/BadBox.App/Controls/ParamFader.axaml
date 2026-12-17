@@ -1,0 +1,17 @@
+<!-- A slider for narrow spaces: name and value on top, slider underneath. DataContext is a ParamViewModel.
+     Same handling as ParamSlider: drag (Shift: fine), wheel, arrow keys, double-click to reset, click the value to type. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BadBox.App.ViewModels"
+             xmlns:controls="using:BadBox.App.Controls"
+             x:Class="BadBox.App.Controls.ParamFader"
+             x:DataType="vm:ParamViewModel">
+  <StackPanel>
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Name="Caption" Classes="label" FontSize="9" />
+      <controls:ParamValueBox Name="ValueBox" Grid.Column="1" />
+    </Grid>
+    <controls:ValueSlider Name="Slider" Value="{Binding Position}" Steps="{Binding Steps}" IsBipolar="{Binding IsBipolar}"
+                          Height="18" ToolTip.Tip="Drag (Shift: fine) · mouse wheel · arrow keys · double-click to reset" />
+  </StackPanel>
+</UserControl>

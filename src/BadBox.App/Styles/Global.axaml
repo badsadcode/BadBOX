@@ -88,6 +88,20 @@
     <Setter Property="ThumbBorderBrush" Value="{DynamicResource BB.Button.Edge}" />
     <Setter Property="PointerBrush" Value="{DynamicResource BB.Led.On}" />
   </Style>
+  <Style Selector="controls|ParamKnob">
+    <Setter Property="Width" Value="78" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+  <Style Selector="controls|ParamKnob.small">
+    <Setter Property="Width" Value="70" />
+  </Style>
+  <Style Selector="controls|ParamKnob.small controls|Knob">
+    <Setter Property="Width" Value="42" />
+    <Setter Property="Height" Value="42" />
+  </Style>
+  <Style Selector="controls|ParamKnob.small TextBlock.label">
+    <Setter Property="FontSize" Value="9" />
+  </Style>
   <Style Selector="controls|ValueSlider:disabled, controls|Knob:disabled">
     <Setter Property="Opacity" Value="0.35" />
   </Style>

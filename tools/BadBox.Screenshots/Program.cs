@@ -117,6 +117,9 @@ foreach (var (file, setup) in new (string, Action<MainViewModel>)[]
     ("panel-fm", vm => vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "E-Piano"))),
     ("panel-drawn", vm => vm.Editor!.Wave = ChannelEditorViewModel.WaveOptions.First(o => o.Value == BadBox.Core.Waveform.Custom)),
     ("panel-filter", vm => { vm.ApplyPreset(BadBox.Core.BuiltInPresets.All.First(p => p.Name == "Acid Bass")); vm.Editor!.Tab = EditorTab.Filter; }),
+    ("panel-envelope", vm => vm.Editor!.Tab = EditorTab.Envelope),
+    ("panel-pitch", vm => vm.Editor!.Tab = EditorTab.Pitch),
+    ("panel-fx", vm => vm.Editor!.Tab = EditorTab.Effects),
 })
 {
     app.Themes.Apply(app.Themes.All[0]);
@@ -128,11 +131,11 @@ foreach (var (file, setup) in new (string, Action<MainViewModel>)[]
     AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     string path = Path.Combine(outputDir, $"badbox-{file}.png");
     using (var frame = window.CaptureRenderedFrame())
-    using (var cropped = new Avalonia.Media.Imaging.CroppedBitmap(frame!, new Avalonia.PixelRect(990, 360, 370, 640)))
+    using (var cropped = new Avalonia.Media.Imaging.CroppedBitmap(frame!, new Avalonia.PixelRect(985, 175, 370, 790)))
     {
-        var target = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(370, 640));
+        var target = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(370, 790));
         using (var ctx = target.CreateDrawingContext())
-            ctx.DrawImage(cropped, new Avalonia.Rect(0, 0, 370, 640));
+            ctx.DrawImage(cropped, new Avalonia.Rect(0, 0, 370, 790));
         target.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
     window.Close();

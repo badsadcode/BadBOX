@@ -17,12 +17,12 @@ public sealed class Knob : ValueControl
 
     private const double StartAngle = 135, Sweep = 270;
 
-    static Knob() => AffectsRender<Knob>(PointerBrushProperty);
-
-    public Knob()
+    static Knob()
     {
-        Width = 56;
-        Height = 56;
+        AffectsRender<Knob>(PointerBrushProperty);
+        // Size comes from styles (Global.axaml): 56 px, 42 px for small knobs.
+        WidthProperty.OverrideDefaultValue<Knob>(56);
+        HeightProperty.OverrideDefaultValue<Knob>(56);
     }
 
     /// <summary>The pointer line on the cap.</summary>

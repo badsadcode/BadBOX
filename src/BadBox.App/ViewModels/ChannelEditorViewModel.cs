@@ -30,6 +30,7 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
         Channel = channel;
         _history = history;
         _focusChannel = focusChannel;
+        CreateChoices();
 
         // ---- Channel strip ----
         Volume = Add("", "Volume", c => c.Volume, (c, v) => c.Volume = v, new ParamScale.Linear(0, 1), Units.Percent, 0.8);
@@ -181,6 +182,18 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
         new(FmAlgorithm.ThreeToOne, "2+3+4 → 1"), new(FmAlgorithm.OneToThree, "4 → 1+2+3"), new(FmAlgorithm.Additive, "1+2+3+4"),
     ];
 
+    /// <summary>The wave picker: one button per waveform.</summary>
+    public IReadOnlyList<ChoiceViewModel> WaveChoices { get; private set; } = [];
+
+    /// <summary>The filter type picker.</summary>
+    public IReadOnlyList<ChoiceViewModel> FilterChoices { get; private set; } = [];
+
+    private void CreateChoices()
+    {
+        WaveChoices = [.. WaveOptions.Select(o => new ChoiceViewModel(o, () => Channel.Instrument.Waveform == o.Value, () => Wave = o))];
+        FilterChoices = [.. FilterOptions.Select(o => new ChoiceViewModel(o, () => Channel.Instrument.Filter.Mode == o.Value, () => FilterType = o))];
+    }
+
     public Option<InstrumentType> Type
     {
         get => TypeOptions.First(o => o.Value == Channel.Instrument.Type);
@@ -204,6 +217,30 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
         get => AlgorithmOptions.First(o => o.Value == Channel.Instrument.Fm.Algorithm);
         set => ChangeOption(value, c => c.Instrument.Fm.Algorithm, (c, v) => c.Instrument.Fm.Algorithm = v, "Change FM algorithm");
     }
+
+    /// <summary>The channel's name in capitals, as the panel's heading.</summary>
+    public string ChannelTitle => Channel.Name.ToUpperInvariant();
+
+    /// <summary>The CHIP / FM switch: setting one picks that instrument type.</summary>
+    public bool IsChipType
+    {
+        get => IsChip;
+        set { if (value) Type = TypeOptions.First(o => o.Value == InstrumentType.Chip); else OnPropertyChanged(); }
+    }
+
+    public bool IsFmType
+    {
+        get => IsFm;
+        set { if (value) Type = TypeOptions.First(o => o.Value == InstrumentType.Fm); else OnPropertyChanged(); }
+    }
+
+    public Waveform Waveform => Channel.Instrument.Waveform;
+
+    /// <summary>Caption of the little screen at the top of the Sound tab.</summary>
+    public string DisplayTitle => IsFm ? "FM / 4 OPERATORS" : $"WAVEFORM / {Wave.Name.ToUpperInvariant()}";
+
+    public string VoiceTypeText => IsFm ? "FM SYNTH" : "CHIP OSCILLATOR";
+    public string VoiceTypeDetail => IsFm ? $"Algorithm {Algorithm.Name}" : Wave.Name;
 
     public bool IsChip => Channel.Instrument.Type == InstrumentType.Chip;
     public bool IsFm => Channel.Instrument.Type == InstrumentType.Fm;
@@ -306,6 +343,9 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
         }
     }
 
+    /// <summary>After the channel was renamed.</summary>
+    public void RefreshTitle() => OnPropertyChanged(nameof(ChannelTitle));
+
     /// <summary>Re-reads everything from the model (after switching channel, undo/redo, or loading a preset).</summary>
     public void Refresh()
     {
@@ -317,6 +357,8 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
                 param.Refresh();
             foreach (var op in Operators)
                 op.Refresh();
+            foreach (var choice in WaveChoices.Concat(FilterChoices))
+                choice.Refresh();
             OnPropertyChanged(string.Empty);
         }
         finally

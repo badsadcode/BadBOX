@@ -390,7 +390,12 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         MarkChangedOutsideHistory();
         if (SelectedCell?.Row == row)
+        {
             OnPropertyChanged(nameof(SelectionTitle));
+            OnPropertyChanged(nameof(RollTitle));
+            if (Editor?.Channel == row.Channel)
+                Editor.RefreshTitle();
+        }
         SyncAudio();
     }
 

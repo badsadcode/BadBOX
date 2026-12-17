@@ -13,6 +13,12 @@ public sealed partial class FmOperatorViewModel(int index, ParamViewModel ratio,
     public ParamViewModel Decay { get; } = decay;
 
     public bool IsCarrier => FmSettings.IsCarrier(channel().Instrument.Fm.Algorithm, Index);
+    /// <summary>"OP 1" for the narrow label column; <see cref="Title"/> says what it does.</summary>
+    public string ShortTitle => $"OP {Index + 1}";
+
+    /// <summary>"HEARD" (a carrier) or "MOD" (shapes another operator).</summary>
+    public string RoleText => IsCarrier ? "HEARD" : "MOD";
+
     public string Title => $"OPERATOR {Index + 1} · {(IsCarrier ? "HEARD" : "MODULATOR")}";
 
     public void Refresh()
@@ -21,6 +27,7 @@ public sealed partial class FmOperatorViewModel(int index, ParamViewModel ratio,
         Level.Refresh();
         Decay.Refresh();
         OnPropertyChanged(nameof(IsCarrier));
+        OnPropertyChanged(nameof(RoleText));
         OnPropertyChanged(nameof(Title));
     }
 }

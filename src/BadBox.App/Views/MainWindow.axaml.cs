@@ -114,8 +114,8 @@ public partial class MainWindow : Window
         _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (e.Source is TextBox || ViewModel is not { } vm)
             return;
-        // A focused slider uses the arrow keys itself (fine adjustment).
-        if (e.Source is Controls.ValueSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        // A focused slider, knob or song display field uses the arrow keys itself (fine adjustment).
+        if (e.Source is Controls.ValueControl or Controls.LcdField && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             return;
 
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);

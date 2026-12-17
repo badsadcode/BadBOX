@@ -6,11 +6,12 @@
              xmlns:controls="using:BadBox.App.Controls"
              x:Class="BadBox.App.Controls.ParamKnob"
              x:DataType="vm:ParamViewModel">
-  <StackPanel Spacing="2" HorizontalAlignment="Center" Width="76">
+  <StackPanel Spacing="2" HorizontalAlignment="Center">
     <controls:Knob Name="Knob" Value="{Binding Position}" Steps="{Binding Steps}" IsBipolar="{Binding IsBipolar}"
                    HorizontalAlignment="Center"
                    ToolTip.Tip="Drag up/down (Shift: fine) · mouse wheel · arrow keys · double-click to reset" />
-    <TextBlock Name="Caption" Classes="label" HorizontalAlignment="Center" Margin="0,2,0,0" />
+    <TextBlock Name="Caption" Classes="label" HorizontalAlignment="Center" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+               LetterSpacing="1" />
     <controls:ParamValueBox Name="ValueBox" TextAlignment="Center" Classes="knobValue" />
   </StackPanel>
 </UserControl>

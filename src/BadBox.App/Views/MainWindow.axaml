@@ -167,41 +167,63 @@
 
       <Menu Grid.Column="1" Name="MainMenu" Margin="36,0,0,0" VerticalAlignment="Center">
         <MenuItem Header="FILE">
-          <MenuItem Header="New empty song" Command="{Binding NewEmptySongCommand}" InputGesture="Ctrl+N" />
+          <MenuItem Header="New empty song" Command="{Binding NewEmptySongCommand}" InputGesture="Ctrl+N">
+            <MenuItem.Icon><controls:Icon Kind="new" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem Header="New demo song" Command="{Binding NewDemoSongCommand}" />
           <Separator />
-          <MenuItem Header="Open…" Command="{Binding OpenSongCommand}" InputGesture="Ctrl+O" />
+          <MenuItem Header="Open…" Command="{Binding OpenSongCommand}" InputGesture="Ctrl+O">
+            <MenuItem.Icon><controls:Icon Kind="open" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem Name="RecentMenu" Header="Open recent">
             <MenuItem Header="No recent songs yet" IsEnabled="False" />
           </MenuItem>
           <MenuItem Header="Import MIDI file…" Command="{Binding ImportMidiCommand}" />
           <Separator />
-          <MenuItem Header="Save" Command="{Binding SaveSongCommand}" InputGesture="Ctrl+S" />
+          <MenuItem Header="Save" Command="{Binding SaveSongCommand}" InputGesture="Ctrl+S">
+            <MenuItem.Icon><controls:Icon Kind="save" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem Header="Save as…" Command="{Binding SaveSongAsCommand}" InputGesture="Ctrl+Shift+S" />
-          <MenuItem Header="Export…" Command="{Binding ExportWavCommand}" InputGesture="Ctrl+E" />
+          <MenuItem Header="Export…" Command="{Binding ExportWavCommand}" InputGesture="Ctrl+E">
+            <MenuItem.Icon><controls:Icon Kind="export" /></MenuItem.Icon>
+          </MenuItem>
           <Separator />
           <MenuItem Name="ExitMenuItem" Header="Exit" />
         </MenuItem>
         <MenuItem Header="EDIT">
-          <MenuItem Header="{Binding UndoTip}" Command="{Binding UndoCommand}" />
-          <MenuItem Header="{Binding RedoTip}" Command="{Binding RedoCommand}" />
+          <MenuItem Header="{Binding UndoTip}" Command="{Binding UndoCommand}">
+            <MenuItem.Icon><controls:Icon Kind="undo" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Header="{Binding RedoTip}" Command="{Binding RedoCommand}">
+            <MenuItem.Icon><controls:Icon Kind="redo" /></MenuItem.Icon>
+          </MenuItem>
           <Separator />
           <MenuItem Name="CutMenuItem" Header="Cut" InputGesture="Ctrl+X" />
           <MenuItem Name="CopyMenuItem" Header="Copy" InputGesture="Ctrl+C" />
           <MenuItem Name="PasteMenuItem" Header="Paste" InputGesture="Ctrl+V" />
-          <MenuItem Name="DuplicateMenuItem" Header="Duplicate" InputGesture="Ctrl+D" />
+          <MenuItem Name="DuplicateMenuItem" Header="Duplicate" InputGesture="Ctrl+D">
+            <MenuItem.Icon><controls:Icon Kind="make-unique" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem Name="DeleteMenuItem" Header="Delete" InputGesture="Delete" />
           <MenuItem Name="SelectAllMenuItem" Header="Select all" InputGesture="Ctrl+A" />
           <Separator />
-          <MenuItem Header="Add channel" Command="{Binding AddChannelCommand}" />
-          <MenuItem Header="Loop the whole song" Command="{Binding LoopWholeSongCommand}" />
+          <MenuItem Header="Add channel" Command="{Binding AddChannelCommand}">
+            <MenuItem.Icon><controls:Icon Kind="add-channel" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Header="Loop the whole song" Command="{Binding LoopWholeSongCommand}">
+            <MenuItem.Icon><controls:Icon Kind="loop" /></MenuItem.Icon>
+          </MenuItem>
         </MenuItem>
         <MenuItem Header="VIEW">
           <MenuItem Name="ThemeMenu" Header="Theme" />
         </MenuItem>
         <MenuItem Header="?">
-          <MenuItem Name="ShortcutsMenuItem" Header="Keyboard shortcuts…" />
-          <MenuItem Name="AboutMenuItem" Header="About BadBox…" />
+          <MenuItem Name="ShortcutsMenuItem" Header="Keyboard shortcuts…">
+            <MenuItem.Icon><controls:Icon Kind="keyboard" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="AboutMenuItem" Header="About BadBox…">
+            <MenuItem.Icon><controls:Icon Kind="help" /></MenuItem.Icon>
+          </MenuItem>
         </MenuItem>
       </Menu>
 
@@ -601,6 +623,7 @@
                 </Border>
               </StackPanel>
               <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="18,0,0,0">
+                <controls:Icon Kind="step-input" Width="13" Height="13" Margin="0,0,6,0" Foreground="{DynamicResource BB.Text.Secondary}" />
                 <TextBlock Classes="label field" Text="STEP INPUT" />
                 <ToggleButton Classes="onOffField" IsChecked="{Binding StepInput}" Height="28" Width="62"
                               ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step" />
@@ -634,232 +657,367 @@
         </DockPanel>
       </Border>
 
-      <Border Grid.Column="1" Grid.RowSpan="3" Classes="panel" Margin="10,0,0,0" Padding="14,10,14,8" DataContext="{Binding Editor}">
+      <!-- ===== 03 / Synth: the selected channel's mixer settings and instrument ===== -->
+      <Border Grid.Column="1" Grid.RowSpan="3" Classes="panel" Margin="10,0,0,0" Padding="14,10,14,10" DataContext="{Binding Editor}">
         <DockPanel x:DataType="vm:ChannelEditorViewModel">
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock Classes="label section" Text="CHANNEL" Margin="0,4,0,2" />
-            <controls:ParamSlider DataContext="{Binding Volume}" />
-            <controls:ParamSlider DataContext="{Binding Pan}" />
+          <DockPanel.Styles>
+            <!-- Knob rows: four equal columns, so knobs line up from tab to tab. -->
+            <Style Selector="UniformGrid.knobs">
+              <Setter Property="Columns" Value="4" />
+              <Setter Property="Margin" Value="0,4,0,2" />
+            </Style>
+            <Style Selector="TextBlock.sub">
+              <Setter Property="Margin" Value="0,12,0,2" />
+            </Style>
+            <!-- Little screens (waveform, envelope). -->
+            <Style Selector="Border.screen">
+              <Setter Property="Background" Value="{DynamicResource BB.Inset.Background}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource BB.Inset.Border}" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="5" />
+              <Setter Property="Padding" Value="12,8,12,10" />
+              <Setter Property="BoxShadow" Value="inset 0 2 6 0 #50000000" />
+            </Style>
+            <Style Selector="controls|WaveScope, controls|EnvelopeScope">
+              <Setter Property="LineBrush" Value="{DynamicResource BB.Accent}" />
+              <Setter Property="GridBrush" Value="{DynamicResource BB.Grid.Line}" />
+            </Style>
+            <Style Selector="TextBlock.screenTitle">
+              <Setter Property="Foreground" Value="{DynamicResource BB.Accent}" />
+              <Setter Property="Margin" Value="0,0,0,6" />
+              <Setter Property="FontSize" Value="9" />
+            </Style>
+            <!-- Tabs: raised buttons; the open one has a lit label and an accent underline. -->
+            <Style Selector="RadioButton.tab">
+              <Setter Property="Padding" Value="0,7" />
+              <Setter Property="Margin" Value="2,0" />
+              <Setter Property="HorizontalAlignment" Value="Stretch" />
+              <Setter Property="BorderThickness" Value="1,1,1,2" />
+              <Setter Property="FontSize" Value="10" />
+            </Style>
+            <Style Selector="StackPanel.tabLabel">
+              <Setter Property="Spacing" Value="4" />
+              <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style Selector="StackPanel.tabLabel controls|Icon">
+              <Setter Property="Width" Value="13" />
+              <Setter Property="Height" Value="13" />
+              <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style Selector="RadioButton.tab:checked /template/ Border#PART_Border">
+              <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+            </Style>
+            <!-- Pickers (wave, filter type): a row of buttons, the chosen one lit with the accent. -->
+            <Style Selector="RadioButton.picker">
+              <Setter Property="Margin" Value="2,0" />
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="Height" Value="34" />
+              <Setter Property="FontSize" Value="10" />
+              <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <!-- Effect headers: name on the left, switches on the right. -->
+            <Style Selector="Grid.effect">
+              <Setter Property="Margin" Value="0,12,0,0" />
+            </Style>
+            <Style Selector="ToggleButton.switch">
+              <Setter Property="Padding" Value="10,3" />
+              <Setter Property="FontSize" Value="10" />
+              <Setter Property="MinWidth" Value="46" />
+            </Style>
+            <Style Selector="ToggleButton.onoff">
+              <Setter Property="Content" Value="OFF" />
+            </Style>
+            <Style Selector="ToggleButton.onoff:checked">
+              <Setter Property="Content" Value="ON" />
+            </Style>
+            <Style Selector="Border.divider">
+              <Setter Property="Height" Value="1" />
+              <Setter Property="Margin" Value="0,12,0,4" />
+              <Setter Property="Background" Value="{DynamicResource BB.Panel.Border}" />
+            </Style>
+            <Style Selector="ComboBox.choice">
+              <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+          </DockPanel.Styles>
 
-            <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,6">
-              <TextBlock Classes="label" Text="INSTRUMENT" />
-              <Button Name="PresetButton" Grid.Column="1" Padding="10,4" FontSize="12"
+          <!-- Heading: 03 / SYNTH, presets; channel name and the CHIP / FM switch; tabs. -->
+          <StackPanel DockPanel.Dock="Top">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="sectionTitle"><Run Classes="number" Text="03" /><Run Text=" / SYNTH" /></TextBlock>
+              <Button Name="PresetButton" Grid.Column="1" Padding="10,6"
                       ToolTip.Tip="Load a built-in or saved instrument, or save this one">
-                <StackPanel Classes="iconText"><controls:Icon Kind="presets" Width="14" Height="14" /><TextBlock Text="Presets" /></StackPanel>
+                <StackPanel Classes="iconText"><controls:Icon Kind="presets" Width="14" Height="14" /><TextBlock Text="PRESETS" /></StackPanel>
               </Button>
             </Grid>
 
-            <UniformGrid Rows="1" Margin="0,0,0,4">
-              <UniformGrid.Styles>
-                <Style Selector="ToggleButton">
-                  <Setter Property="Padding" Value="0,4" />
-                  <Setter Property="FontSize" Value="11" />
-                  <Setter Property="Margin" Value="1,0" />
-                  <Setter Property="HorizontalAlignment" Value="Stretch" />
-                </Style>
-              </UniformGrid.Styles>
-              <ToggleButton IsChecked="{Binding IsSoundTab}">
-                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-sound" Width="13" Height="13" /><TextBlock Text="Sound" /></StackPanel>
-              </ToggleButton>
-              <ToggleButton IsChecked="{Binding IsPitchTab}">
-                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-pitch" Width="13" Height="13" /><TextBlock Text="Pitch" /></StackPanel>
-              </ToggleButton>
-              <ToggleButton IsChecked="{Binding IsEnvelopeTab}" ToolTip.Tip="Volume envelope">
-                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-envelope" Width="13" Height="13" /><TextBlock Text="Env" /></StackPanel>
-              </ToggleButton>
-              <ToggleButton IsChecked="{Binding IsFilterTab}">
-                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-filter" Width="13" Height="13" /><TextBlock Text="Filter" /></StackPanel>
-              </ToggleButton>
-              <ToggleButton IsChecked="{Binding IsEffectsTab}" ToolTip.Tip="Effects">
-                <StackPanel Classes="iconText tab"><controls:Icon Kind="tab-fx" Width="13" Height="13" /><TextBlock Text="FX" /></StackPanel>
-              </ToggleButton>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,12">
+              <Ellipse Width="8" Height="8" Fill="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectedChannelBrush}"
+                       VerticalAlignment="Center" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="1" Text="{Binding ChannelTitle}" Classes="mono" FontSize="15" FontWeight="Bold"
+                         LetterSpacing="1.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <RadioButton Grid.Column="2" Classes="segment" GroupName="type" Theme="{StaticResource {x:Type ToggleButton}}" Content="CHIP" IsChecked="{Binding IsChipType}" Padding="12,6"
+                            ToolTip.Tip="Chip: classic oscillator waves" />
+              <RadioButton Grid.Column="3" Classes="segment" GroupName="type" Theme="{StaticResource {x:Type ToggleButton}}" Content="FM 4 OP" IsChecked="{Binding IsFmType}" Padding="12,6"
+                            Margin="6,0,0,0" ToolTip.Tip="FM: four operators modulating each other (bells, e-pianos, bass)" />
+            </Grid>
+
+            <UniformGrid Rows="1" Margin="-2,0,-2,10">
+              <RadioButton Classes="tab" GroupName="tab" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSoundTab}">
+                <StackPanel Classes="tabLabel"><controls:Icon Kind="tab-sound" /><TextBlock Text="SOUND" /></StackPanel>
+              </RadioButton>
+              <RadioButton Classes="tab" GroupName="tab" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsPitchTab}">
+                <StackPanel Classes="tabLabel"><controls:Icon Kind="tab-pitch" /><TextBlock Text="PITCH" /></StackPanel>
+              </RadioButton>
+              <RadioButton Classes="tab" GroupName="tab" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsEnvelopeTab}" ToolTip.Tip="Volume envelope">
+                <StackPanel Classes="tabLabel"><controls:Icon Kind="tab-envelope" /><TextBlock Text="ENV" /></StackPanel>
+              </RadioButton>
+              <RadioButton Classes="tab" GroupName="tab" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsFilterTab}">
+                <StackPanel Classes="tabLabel"><controls:Icon Kind="tab-filter" /><TextBlock Text="FILTER" /></StackPanel>
+              </RadioButton>
+              <RadioButton Classes="tab" GroupName="tab" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsEffectsTab}" ToolTip.Tip="Effects">
+                <StackPanel Classes="tabLabel"><controls:Icon Kind="tab-fx" /><TextBlock Text="FX" /></StackPanel>
+              </RadioButton>
             </UniformGrid>
           </StackPanel>
 
+          <controls:Grille DockPanel.Dock="Bottom" Margin="0,10,0,0" Height="22"
+                           SlotBrush="{DynamicResource BB.Inset.Background}" EdgeBrush="{DynamicResource BB.Inset.Border}" />
+
           <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Panel Margin="0,0,8,0">
-              <Panel.Styles>
-                <Style Selector="ComboBox.choice">
-                  <Setter Property="Margin" Value="4,1,0,1" />
-                  <Setter Property="HorizontalAlignment" Value="Stretch" />
-                </Style>
-                <Style Selector="ToggleButton.switch">
-                  <Setter Property="Padding" Value="10,2" />
-                  <Setter Property="FontSize" Value="11" />
-                  <Setter Property="MinWidth" Value="48" />
-                </Style>
-                <!-- Effect power switches say what state they're in. -->
-                <Style Selector="ToggleButton.onoff">
-                  <Setter Property="Content" Value="Off" />
-                </Style>
-                <Style Selector="ToggleButton.onoff:checked">
-                  <Setter Property="Content" Value="On" />
-                </Style>
-              </Panel.Styles>
+            <Panel Margin="0,0,6,0">
 
               <!-- SOUND -->
               <StackPanel IsVisible="{Binding IsSoundTab}">
-                <Grid ColumnDefinitions="72,*">
-                  <TextBlock Classes="param" Text="Type" />
-                  <ComboBox Grid.Column="1" Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.TypeOptions}"
-                            SelectedItem="{Binding Type}" />
-                </Grid>
-
+                <!-- Chip: the waveform on a little screen (or the drawing pad), then the wave picker. -->
                 <StackPanel IsVisible="{Binding IsChip}">
-                  <Grid ColumnDefinitions="72,*">
-                    <TextBlock Classes="param" Text="Wave" />
-                    <ComboBox Grid.Column="1" Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.WaveOptions}"
-                              SelectedItem="{Binding Wave}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:IOption">
-                          <StackPanel Classes="iconText"><controls:Icon Kind="{Binding Icon}" /><TextBlock Text="{Binding Name}" /></StackPanel>
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
-                  </Grid>
-                  <StackPanel IsVisible="{Binding IsDrawnWave}" Margin="0,6,0,4" Spacing="6">
-                    <controls:WaveEditor Name="WaveEditor" Height="96" Wave="{Binding CustomWave}"
-                                         Background="{DynamicResource BB.Grid.Background}"
-                                         Fill="{DynamicResource BB.Accent}"
-                                         LineBrush="{DynamicResource BB.Grid.BeatLine}"
-                                         ToolTip.Tip="Draw with the mouse" />
-                    <UniformGrid Rows="1">
-                      <UniformGrid.Styles>
-                        <Style Selector="Button">
-                          <Setter Property="Padding" Value="0,3" />
-                          <Setter Property="FontSize" Value="11" />
-                          <Setter Property="Margin" Value="1,0" />
-                          <Setter Property="HorizontalAlignment" Value="Stretch" />
-                        </Style>
-                      </UniformGrid.Styles>
-                      <Button Content="Sine" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="sine" />
-                      <Button Content="Saw" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="saw" />
-                      <Button Content="Square" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="square" />
-                      <Button Content="Random" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="random" />
-                    </UniformGrid>
-                  </StackPanel>
-                </StackPanel>
-
-                <StackPanel IsVisible="{Binding IsFm}">
-                  <Grid ColumnDefinitions="72,*">
-                    <TextBlock Classes="param" Text="Algorithm" ToolTip.Tip="Which operators modulate which. A→B: A shapes B." />
-                    <ComboBox Grid.Column="1" Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.AlgorithmOptions}"
-                              SelectedItem="{Binding Algorithm}" />
-                  </Grid>
-                  <controls:ParamSlider DataContext="{Binding FmFeedback}" />
-                  <ItemsControl ItemsSource="{Binding Operators}">
+                  <Border Classes="screen">
+                    <StackPanel>
+                      <TextBlock Classes="label screenTitle" Text="{Binding DisplayTitle}" />
+                      <controls:WaveScope Height="84" Waveform="{Binding Waveform}" IsVisible="{Binding !IsDrawnWave}" />
+                      <StackPanel IsVisible="{Binding IsDrawnWave}" Spacing="6">
+                        <controls:WaveEditor Name="WaveEditor" Height="84" Wave="{Binding CustomWave}"
+                                             Background="{DynamicResource BB.Inset.Background}"
+                                             Fill="{DynamicResource BB.Accent}"
+                                             LineBrush="{DynamicResource BB.Grid.BeatLine}"
+                                             ToolTip.Tip="Draw with the mouse" />
+                        <UniformGrid Rows="1">
+                          <UniformGrid.Styles>
+                            <Style Selector="Button">
+                              <Setter Property="Padding" Value="0,4" />
+                              <Setter Property="FontSize" Value="10" />
+                              <Setter Property="Margin" Value="2,0" />
+                              <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            </Style>
+                          </UniformGrid.Styles>
+                          <Button Content="SINE" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="sine" />
+                          <Button Content="SAW" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="saw" />
+                          <Button Content="SQUARE" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="square" />
+                          <Button Content="RANDOM" Command="{Binding DrawnWaveShapeCommand}" CommandParameter="random" />
+                        </UniformGrid>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <ItemsControl Classes="picker" Name="WavePicker" Margin="-2,8,-2,0" ItemsSource="{Binding WaveChoices}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:FmOperatorViewModel">
-                        <StackPanel>
-                          <TextBlock Classes="label section" Text="{Binding Title}" />
-                          <controls:ParamSlider DataContext="{Binding Ratio}" />
-                          <controls:ParamSlider DataContext="{Binding Level}" />
-                          <controls:ParamSlider DataContext="{Binding Decay}" />
-                        </StackPanel>
+                      <DataTemplate x:DataType="vm:ChoiceViewModel">
+                        <RadioButton Classes="segment picker" GroupName="wave" Theme="{StaticResource {x:Type ToggleButton}}"
+                                     IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Name}">
+                          <controls:Icon Kind="{Binding Icon}" Width="16" Height="16" />
+                        </RadioButton>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </StackPanel>
 
-                <TextBlock Classes="label section" Text="OUTPUT" />
-                <controls:ParamSlider DataContext="{Binding Level}" />
-                <TextBlock Classes="label section" Text="UNISON" />
-                <controls:ParamSlider DataContext="{Binding UnisonVoices}" />
-                <controls:ParamSlider DataContext="{Binding UnisonSpread}" />
+                <!-- FM: algorithm and feedback, then four operators. -->
+                <StackPanel IsVisible="{Binding IsFm}">
+                  <Border Classes="screen">
+                    <StackPanel Spacing="6">
+                      <TextBlock Classes="label screenTitle" Text="ALGORITHM / WHO MODULATES WHOM" />
+                      <ComboBox Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.AlgorithmOptions}"
+                                SelectedItem="{Binding Algorithm}" ToolTip.Tip="Which operators modulate which. A→B: A shapes B." />
+                      <controls:ParamSlider DataContext="{Binding FmFeedback}" />
+                    </StackPanel>
+                  </Border>
+                  <ItemsControl ItemsSource="{Binding Operators}" Margin="0,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FmOperatorViewModel">
+                        <Grid ColumnDefinitions="56,*" Margin="0,6,0,0">
+                          <StackPanel VerticalAlignment="Top" Margin="0,12,0,0" ToolTip.Tip="{Binding Title}">
+                            <TextBlock Classes="label" Text="{Binding ShortTitle}" Foreground="{DynamicResource BB.Text.Primary}" />
+                            <TextBlock Classes="label" Text="{Binding RoleText}" FontSize="8" Margin="0,3,0,0" />
+                          </StackPanel>
+                          <UniformGrid Grid.Column="1" Columns="3">
+                            <controls:ParamKnob Classes="small" DataContext="{Binding Ratio}" />
+                            <controls:ParamKnob Classes="small" DataContext="{Binding Level}" />
+                            <controls:ParamKnob Classes="small" DataContext="{Binding Decay}" />
+                          </UniformGrid>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+
+                <Border Classes="divider" />
+                <Grid ColumnDefinitions="*,1,*">
+                  <StackPanel>
+                    <TextBlock Classes="label" Text="CHANNEL" />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                      <controls:ParamKnob DataContext="{Binding Volume}" />
+                      <controls:ParamKnob DataContext="{Binding Pan}" />
+                    </UniformGrid>
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="{DynamicResource BB.Panel.Border}" Margin="0,4" />
+                  <StackPanel Grid.Column="2" Margin="10,0,0,0">
+                    <TextBlock Classes="label" Text="VOICE" />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                      <controls:ParamKnob DataContext="{Binding Level}" />
+                      <controls:ParamKnob DataContext="{Binding UnisonVoices}" />
+                    </UniformGrid>
+                  </StackPanel>
+                </Grid>
+                <Border Classes="divider" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="VOICE TYPE" FontSize="9" />
+                    <TextBlock Classes="mono" Text="{Binding VoiceTypeText}" FontSize="11" FontWeight="Bold" />
+                    <TextBlock Text="{Binding VoiceTypeDetail}" FontSize="12" Foreground="{DynamicResource BB.Text.Secondary}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Classes="label" Text="UNISON DETAIL" FontSize="9" Margin="0,0,0,4" />
+                    <controls:ParamFader DataContext="{Binding UnisonSpread}" />
+                  </StackPanel>
+                </Grid>
               </StackPanel>
 
               <!-- PITCH -->
               <StackPanel IsVisible="{Binding IsPitchTab}">
-                <controls:ParamSlider DataContext="{Binding Detune}" />
-                <controls:ParamSlider DataContext="{Binding Glide}" />
-                <TextBlock Classes="label section" Text="VIBRATO" />
-                <controls:ParamSlider DataContext="{Binding VibratoDepth}" />
-                <controls:ParamSlider DataContext="{Binding VibratoRate}" />
-                <controls:ParamSlider DataContext="{Binding VibratoDelay}" />
-                <TextBlock Classes="label section" Text="PITCH SWEEP" ToolTip.Tip="Each note starts higher or lower and slides to its pitch: kicks, toms, lasers" />
-                <controls:ParamSlider DataContext="{Binding PitchSweep}" />
-                <controls:ParamSlider DataContext="{Binding PitchSweepTime}" />
+                <TextBlock Classes="label" Text="TUNING" />
+                <UniformGrid Classes="knobs">
+                  <controls:ParamKnob DataContext="{Binding Detune}" />
+                  <controls:ParamKnob DataContext="{Binding Glide}" />
+                </UniformGrid>
+                <TextBlock Classes="label sub" Text="VIBRATO" />
+                <UniformGrid Classes="knobs">
+                  <controls:ParamKnob DataContext="{Binding VibratoDepth}" />
+                  <controls:ParamKnob DataContext="{Binding VibratoRate}" />
+                  <controls:ParamKnob DataContext="{Binding VibratoDelay}" />
+                </UniformGrid>
+                <TextBlock Classes="label sub" Text="PITCH SWEEP"
+                           ToolTip.Tip="Each note starts higher or lower and slides to its pitch: kicks, toms, lasers" />
+                <UniformGrid Classes="knobs">
+                  <controls:ParamKnob DataContext="{Binding PitchSweep}" />
+                  <controls:ParamKnob DataContext="{Binding PitchSweepTime}" />
+                </UniformGrid>
               </StackPanel>
 
               <!-- ENVELOPE -->
               <StackPanel IsVisible="{Binding IsEnvelopeTab}">
-                <TextBlock Classes="label section" Text="VOLUME ENVELOPE" />
-                <controls:ParamSlider DataContext="{Binding Attack}" />
-                <controls:ParamSlider DataContext="{Binding Decay}" />
-                <controls:ParamSlider DataContext="{Binding Sustain}" />
-                <controls:ParamSlider DataContext="{Binding Release}" />
+                <Border Classes="screen">
+                  <StackPanel>
+                    <TextBlock Classes="label screenTitle" Text="ENVELOPE / VOLUME" />
+                    <controls:EnvelopeScope Height="84" Attack="{Binding Attack.Value}" Decay="{Binding Decay.Value}"
+                                            Sustain="{Binding Sustain.Value}" Release="{Binding Release.Value}" />
+                  </StackPanel>
+                </Border>
+                <UniformGrid Classes="knobs" Margin="0,10,0,0">
+                  <controls:ParamKnob DataContext="{Binding Attack}" />
+                  <controls:ParamKnob DataContext="{Binding Decay}" />
+                  <controls:ParamKnob DataContext="{Binding Sustain}" />
+                  <controls:ParamKnob DataContext="{Binding Release}" />
+                </UniformGrid>
               </StackPanel>
 
               <!-- FILTER -->
               <StackPanel IsVisible="{Binding IsFilterTab}">
-                <Grid ColumnDefinitions="72,*">
-                  <TextBlock Classes="param" Text="Type" />
-                  <ComboBox Grid.Column="1" Classes="choice" ItemsSource="{x:Static vm:ChannelEditorViewModel.FilterOptions}"
-                            SelectedItem="{Binding FilterType}" />
-                </Grid>
+                <ItemsControl Margin="-2,0,-2,0" ItemsSource="{Binding FilterChoices}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChoiceViewModel">
+                      <RadioButton Classes="segment picker" GroupName="filter" Theme="{StaticResource {x:Type ToggleButton}}"
+                                   IsChecked="{Binding IsSelected}"
+                                   Content="{Binding Name, Converter={x:Static controls:UpperCase.Instance}}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <StackPanel IsEnabled="{Binding IsFilterOn}">
-                  <controls:ParamSlider DataContext="{Binding Cutoff}" />
-                  <controls:ParamSlider DataContext="{Binding Resonance}" />
-                  <TextBlock Classes="label section" Text="FILTER ENVELOPE" />
-                  <controls:ParamSlider DataContext="{Binding FilterEnvelopeAmount}" />
-                  <controls:ParamSlider DataContext="{Binding FilterAttack}" />
-                  <controls:ParamSlider DataContext="{Binding FilterDecay}" />
-                  <controls:ParamSlider DataContext="{Binding FilterSustain}" />
-                  <controls:ParamSlider DataContext="{Binding FilterRelease}" />
+                  <UniformGrid Classes="knobs" Margin="0,10,0,0">
+                    <controls:ParamKnob DataContext="{Binding Cutoff}" />
+                    <controls:ParamKnob DataContext="{Binding Resonance}" />
+                    <controls:ParamKnob DataContext="{Binding FilterEnvelopeAmount}" />
+                  </UniformGrid>
+                  <Border Classes="screen" Margin="0,10,0,0">
+                    <StackPanel>
+                      <TextBlock Classes="label screenTitle" Text="ENVELOPE / FILTER" />
+                      <controls:EnvelopeScope Height="60" Attack="{Binding FilterAttack.Value}" Decay="{Binding FilterDecay.Value}"
+                                              Sustain="{Binding FilterSustain.Value}" Release="{Binding FilterRelease.Value}" />
+                    </StackPanel>
+                  </Border>
+                  <UniformGrid Classes="knobs" Margin="0,10,0,0">
+                    <controls:ParamKnob DataContext="{Binding FilterAttack}" />
+                    <controls:ParamKnob DataContext="{Binding FilterDecay}" />
+                    <controls:ParamKnob DataContext="{Binding FilterSustain}" />
+                    <controls:ParamKnob DataContext="{Binding FilterRelease}" />
+                  </UniformGrid>
                 </StackPanel>
               </StackPanel>
 
               <!-- EFFECTS (fixed order: distortion → bitcrush → chorus → delay → reverb) -->
               <StackPanel IsVisible="{Binding IsEffectsTab}">
-                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,1">
+                <Grid Classes="effect" ColumnDefinitions="*,Auto" Margin="0,0,0,0">
                   <TextBlock Classes="label" Text="DISTORTION" />
                   <ToggleButton Grid.Column="1" Classes="switch onoff" IsChecked="{Binding DistortionOn}" />
                 </Grid>
-                <StackPanel IsEnabled="{Binding DistortionOn}">
-                  <controls:ParamSlider DataContext="{Binding DistortionDrive}" />
-                  <controls:ParamSlider DataContext="{Binding DistortionMix}" />
-                </StackPanel>
+                <UniformGrid Classes="knobs" IsEnabled="{Binding DistortionOn}">
+                  <controls:ParamKnob Classes="small" DataContext="{Binding DistortionDrive}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding DistortionMix}" />
+                </UniformGrid>
 
-                <Grid ColumnDefinitions="*,Auto" Margin="0,7,0,1">
+                <Grid Classes="effect" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="label" Text="BITCRUSH" />
                   <ToggleButton Grid.Column="1" Classes="switch onoff" IsChecked="{Binding BitcrushOn}" />
                 </Grid>
-                <StackPanel IsEnabled="{Binding BitcrushOn}">
-                  <controls:ParamSlider DataContext="{Binding CrushBits}" />
-                  <controls:ParamSlider DataContext="{Binding CrushDownsample}" />
-                </StackPanel>
+                <UniformGrid Classes="knobs" IsEnabled="{Binding BitcrushOn}">
+                  <controls:ParamKnob Classes="small" DataContext="{Binding CrushBits}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding CrushDownsample}" />
+                </UniformGrid>
 
-                <Grid ColumnDefinitions="*,Auto" Margin="0,7,0,1">
+                <Grid Classes="effect" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="label" Text="CHORUS" />
                   <ToggleButton Grid.Column="1" Classes="switch onoff" IsChecked="{Binding ChorusOn}" />
                 </Grid>
-                <StackPanel IsEnabled="{Binding ChorusOn}">
-                  <controls:ParamSlider DataContext="{Binding ChorusRate}" />
-                  <controls:ParamSlider DataContext="{Binding ChorusDepth}" />
-                  <controls:ParamSlider DataContext="{Binding ChorusMix}" />
-                </StackPanel>
+                <UniformGrid Classes="knobs" IsEnabled="{Binding ChorusOn}">
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ChorusRate}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ChorusDepth}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ChorusMix}" />
+                </UniformGrid>
 
-                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,7,0,1">
+                <Grid Classes="effect" ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Classes="label" Text="DELAY" />
-                  <ToggleButton Grid.Column="1" Classes="switch" Content="Ping-pong" IsChecked="{Binding PingPong}"
+                  <ToggleButton Grid.Column="1" Classes="switch" Content="PING-PONG" IsChecked="{Binding PingPong}"
                                 IsEnabled="{Binding DelayOn}" Margin="0,0,6,0" ToolTip.Tip="Echoes bounce left and right" />
                   <ToggleButton Grid.Column="2" Classes="switch onoff" IsChecked="{Binding DelayOn}" />
                 </Grid>
-                <StackPanel IsEnabled="{Binding DelayOn}">
-                  <controls:ParamSlider DataContext="{Binding DelayTime}" />
-                  <controls:ParamSlider DataContext="{Binding DelayFeedback}" />
-                  <controls:ParamSlider DataContext="{Binding DelayMix}" />
-                </StackPanel>
+                <UniformGrid Classes="knobs" IsEnabled="{Binding DelayOn}">
+                  <controls:ParamKnob Classes="small" DataContext="{Binding DelayTime}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding DelayFeedback}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding DelayMix}" />
+                </UniformGrid>
 
-                <Grid ColumnDefinitions="*,Auto" Margin="0,7,0,1">
+                <Grid Classes="effect" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="label" Text="REVERB" />
                   <ToggleButton Grid.Column="1" Classes="switch onoff" IsChecked="{Binding ReverbOn}" />
                 </Grid>
-                <StackPanel IsEnabled="{Binding ReverbOn}">
-                  <controls:ParamSlider DataContext="{Binding ReverbSize}" />
-                  <controls:ParamSlider DataContext="{Binding ReverbDamping}" />
-                  <controls:ParamSlider DataContext="{Binding ReverbMix}" />
-                </StackPanel>
+                <UniformGrid Classes="knobs" IsEnabled="{Binding ReverbOn}">
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ReverbSize}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ReverbDamping}" />
+                  <controls:ParamKnob Classes="small" DataContext="{Binding ReverbMix}" />
+                </UniformGrid>
               </StackPanel>
             </Panel>
           </ScrollViewer>
