@@ -928,8 +928,10 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             return;
         try
         {
+            Song loaded;
             await using (stream)
-                LoadSong(SongSerializer.Load(stream));
+                loaded = SongSerializer.Load(stream);
+            ReplaceSong(loaded, "Open song");
             StatusText = $"Opened \"{Song.Name}\".";
         }
         catch (Exception ex)
@@ -975,16 +977,42 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         }
     }
 
+    /// <summary>The first song, at startup: nothing to undo back to.</summary>
     private void LoadSong(Song song)
+    {
+        SetSong(song);
+        History.Clear();
+    }
+
+    /// <summary>
+    /// Swaps in another song (New, Open) as an undo step: Ctrl+Z brings the previous song back, so there's
+    /// no "are you sure?" dialog. Older undo steps keep working, because they point at the old song's
+    /// objects, which come back with it.
+    /// </summary>
+    private void ReplaceSong(Song song, string undoName)
+    {
+        var previous = Song;
+        SetSong(song);
+        History.Push(undoName, () => SetSong(previous), () => SetSong(song));
+    }
+
+    [RelayCommand] private void NewEmptySong() => NewSong(SongTemplates.Empty(), "an empty song");
+    [RelayCommand] private void NewDemoSong() => NewSong(DemoSong.Create(), "the demo song");
+
+    private void NewSong(Song song, string description)
+    {
+        ReplaceSong(song, "New song");
+        StatusText = $"Started {description}. Changed your mind? Undo (Ctrl+Z) brings the previous song back.";
+    }
+
+    private void SetSong(Song song)
     {
         if (IsPlaying)
             TogglePlay();
 
         Song = song;
-        SelectedCell = null;
-        Editor = null;
+        SelectedCell = null; // the editor panel stays and switches to the new song's channel
         RebuildGrid();
-        History.Clear(); // undo steps point at the old song's objects
 
         OnPropertyChanged(nameof(SongName));
         OnPropertyChanged(nameof(Tempo));

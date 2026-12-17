@@ -47,6 +47,14 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] File format v4 (velocity, key, scale)
 - [ ] Not done: horizontal scrolling inside a view (the view jumps by whole bars instead), snap-to-scale
 
+## Feedback round 1 ✅
+
+- [x] New song (empty template or demo); New and Open are undoable instead of asking "are you sure?"
+- [x] Precise sliders: Shift+drag fine, wheel and arrow steps, type exact values, bipolar fill
+- [x] Tighter layout
+- [ ] Icons: specification in `docs/ICON-SPEC.md`, artwork coming from Tom
+- [ ] Next: a more professional-looking UI (to be planned together)
+
 ## Phase 4: Input and output
 
 - [ ] MIDI keyboard input and recording
@@ -66,7 +74,8 @@ filter cuts the right frequencies, not that it sounds good.
   long songs feel slow, switch to virtualized rows.
 - The audio thread allocates a little when a snapshot arrives (arrays of channel states). Harmless so far;
   revisit if we ever hear glitches during heavy editing.
-- Window icon is still the Avalonia default.
+- Window icon is still the Avalonia default (see `docs/ICON-SPEC.md`).
+- No warning when closing with unsaved changes yet; autosave (Phase 4) is the planned answer.
 - Effects come in a fixed order (distortion → bitcrush → chorus → delay → reverb), one of each. A free-form
   effect rack would be more flexible; not needed yet.
 - Reverb and chorus come after the pan, so a hard-panned channel's reverb spreads to both sides (normal for a

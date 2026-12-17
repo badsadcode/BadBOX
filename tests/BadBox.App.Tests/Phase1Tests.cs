@@ -207,8 +207,8 @@ public class EditorPanelTests
         Assert.Equal(3.0, scale.ToValue(1), 4);
         Assert.InRange(scale.ToValue(0.5), 0.3, 0.4); // the first half of the slider covers 0-0.4 s
         Assert.Equal(0.25, scale.ToValue(scale.ToPosition(0.25)), 6);
-        Assert.Equal("150 ms", Format.Seconds(0.15));
-        Assert.Equal("1.50 s", Format.Seconds(1.5));
+        Assert.Equal("150 ms", Units.Seconds.Format(0.15));
+        Assert.Equal("1.50 s", Units.Seconds.Format(1.5));
     }
 
     [AvaloniaFact]

@@ -1,14 +1,21 @@
-<!-- One row of the instrument panel: label, slider, value. DataContext is a ParamViewModel. -->
+<!-- One row of the instrument panel: label, slider, value. DataContext is a ParamViewModel.
+     Click the value to type an exact one. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:BadBox.App.ViewModels"
+             xmlns:controls="using:BadBox.App.Controls"
              x:Class="BadBox.App.Controls.ParamSlider"
              x:DataType="vm:ParamViewModel">
-  <Grid ColumnDefinitions="82,*,70" Height="26" ToolTip.Tip="Double-click the slider to reset">
+  <Grid ColumnDefinitions="72,*,66" Height="22">
     <TextBlock Classes="param" Text="{Binding Label}" />
-    <Slider Name="Slider" Grid.Column="1" Margin="6,0" Minimum="0" Maximum="1"
-            Value="{Binding Position}" TickFrequency="{Binding TickFrequency}"
-            IsSnapToTickEnabled="{Binding Snaps}" />
-    <TextBlock Grid.Column="2" Classes="value" Text="{Binding Text}" />
+    <controls:ValueSlider Name="Slider" Grid.Column="1" Margin="4,0"
+                          Value="{Binding Position}" Steps="{Binding Steps}" IsBipolar="{Binding IsBipolar}"
+                          ToolTip.Tip="Drag (Shift: fine) · mouse wheel · arrow keys · double-click to reset" />
+    <Border Name="ValueBox" Grid.Column="2" Background="Transparent" Cursor="IBeam"
+            ToolTip.Tip="Click to type a value, e.g. 250, 1.5s, 2.4k, L 30, 1/8 dotted">
+      <TextBlock Classes="value" Text="{Binding Text}" />
+    </Border>
+    <TextBox Name="Editor" Grid.Column="2" IsVisible="False" FontSize="12" Padding="4,0"
+             MinHeight="20" VerticalContentAlignment="Center" HorizontalContentAlignment="Right" />
   </Grid>
 </UserControl>

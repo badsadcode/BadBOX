@@ -9,8 +9,8 @@ namespace BadBox.App.Views;
 
 public partial class MainWindow : Window
 {
-    /// <summary>Width of one bar column in the sequence grid (cell 50 + margins 3 + 3). Must match the XAML.</summary>
-    public const double BarWidth = 56;
+    /// <summary>Width of one bar column in the sequence grid (cell 44 + margins 2 + 2). Must match the XAML.</summary>
+    public const double BarWidth = 48;
 
     /// <summary>
     /// Computer keyboard as a piano, tracker style: the bottom letter row is the white keys from C, the row above
@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     [
         ("Space", "Play / stop"),
         ("Ctrl+Z, Ctrl+Y", "Undo, redo"),
+        ("Ctrl+N", "New song (undo brings the old one back)"),
         ("Ctrl+S, Ctrl+O, Ctrl+E", "Save, open, export WAV"),
         ("Z S X D C … / Q 2 W 3 E …", "Play notes (two octaves)"),
         ("Page Up / Down", "Keyboard octave"),
@@ -44,6 +45,8 @@ public partial class MainWindow : Window
         ("Delete", "Delete selection"),
         ("Esc", "Clear selection"),
         ("Ctrl+wheel on the roll", "Taller / shorter rows"),
+        ("Sliders: Shift+drag, wheel", "Fine adjustment"),
+        ("Click a slider's value", "Type an exact value"),
         ("Sequence: Shift+click", "Select boxes to copy, paste, clear"),
     ];
 
@@ -86,6 +89,9 @@ public partial class MainWindow : Window
     {
         _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (e.Source is TextBox || ViewModel is not { } vm)
+            return;
+        // A focused slider uses the arrow keys itself (fine adjustment).
+        if (e.Source is Controls.ValueSlider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             return;
 
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);

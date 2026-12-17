@@ -38,7 +38,10 @@ Press **Space** or the big round button to play the demo song. Playback repeats 
   - **Env**: the volume envelope. **Filter**: low/high/band-pass with resonance and its own envelope.
   - **FX**: distortion, bitcrush, chorus, delay (synced to the tempo), reverb.
   - **Presets…** loads one of 21 built-in instruments or your own, and saves the current one.
-  Double-click any slider to reset it.
+  Sliders: Shift+drag for fine control, mouse wheel or arrow keys for small steps, double-click to
+  reset. Click a value to type it (`250`, `1.5s`, `2.4k`, `L 30`, `1/8 dotted`…).
+- **New** (Ctrl+N) starts an empty song with a lead, bass and drums ready, or the demo. It's undoable:
+  Ctrl+Z brings the previous song back (Open works the same way).
 - **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
   what changed so you can see it.
 

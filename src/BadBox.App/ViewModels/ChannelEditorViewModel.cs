@@ -32,87 +32,87 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
         _focusChannel = focusChannel;
 
         // ---- Channel strip ----
-        Volume = Add("", "Volume", c => c.Volume, (c, v) => c.Volume = v, new ParamScale.Linear(0, 1), Format.Percent, 0.8);
-        Pan = Add("", "Pan", c => c.Pan, (c, v) => c.Pan = Math.Round(v, 2), new ParamScale.Linear(-1, 1), Format.Pan, 0);
+        Volume = Add("", "Volume", c => c.Volume, (c, v) => c.Volume = v, new ParamScale.Linear(0, 1), Units.Percent, 0.8);
+        Pan = Add("", "Pan", c => c.Pan, (c, v) => c.Pan = Math.Round(v, 2), new ParamScale.Linear(-1, 1), Units.Pan, 0);
 
         // ---- Sound ----
-        Level = Add("", "Level", c => c.Instrument.Volume, (c, v) => c.Instrument.Volume = v, new ParamScale.Linear(0, 1), Format.Percent, 0.8);
+        Level = Add("", "Level", c => c.Instrument.Volume, (c, v) => c.Instrument.Volume = v, new ParamScale.Linear(0, 1), Units.Percent, 0.8);
         UnisonVoices = Add("Unison", "Voices", c => c.Instrument.Unison.Voices, (c, v) => c.Instrument.Unison.Voices = (int)v,
-            ParamScale.Stepped.Range(1, UnisonSettings.MaxVoices), Format.Voices, 1);
+            ParamScale.Stepped.Range(1, UnisonSettings.MaxVoices), Units.Voices, 1);
         UnisonSpread = Add("Unison", "Spread", c => c.Instrument.Unison.Spread, (c, v) => c.Instrument.Unison.Spread = Math.Round(v),
-            new ParamScale.Linear(0, 50), Format.Cents, 15);
+            new ParamScale.Linear(0, 50), Units.Cents, 15);
         FmFeedback = Add("FM", "Feedback", c => c.Instrument.Fm.Feedback, (c, v) => c.Instrument.Fm.Feedback = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0);
+            new ParamScale.Linear(0, 1), Units.Percent, 0);
         for (int i = 0; i < FmSettings.OperatorCount; i++)
         {
             int op = i;
             string group = $"Operator {op + 1}";
             Operators.Add(new FmOperatorViewModel(op,
                 Add(group, "Ratio", c => c.Instrument.Fm.Operators[op].Ratio, (c, v) => c.Instrument.Fm.Operators[op].Ratio = v,
-                    new ParamScale.Stepped(FmSettings.Ratios), Format.Ratio, 1),
+                    new ParamScale.Stepped(FmSettings.Ratios), Units.Ratio, 1),
                 Add(group, "Level", c => c.Instrument.Fm.Operators[op].Level, (c, v) => c.Instrument.Fm.Operators[op].Level = v,
-                    new ParamScale.Linear(0, 1), Format.Percent, 0),
+                    new ParamScale.Linear(0, 1), Units.Percent, 0),
                 Add(group, "Decay", c => c.Instrument.Fm.Operators[op].Decay, (c, v) => c.Instrument.Fm.Operators[op].Decay = v,
-                    new ParamScale.Curved(0, 4), Format.SecondsOrOff, 0),
+                    new ParamScale.Curved(0, 4), Units.SecondsOrOff, 0),
                 () => Channel));
         }
 
         // ---- Pitch ----
         Detune = Add("", "Detune", c => c.Instrument.Detune, (c, v) => c.Instrument.Detune = Math.Round(v),
-            new ParamScale.Linear(-100, 100), Format.Cents, 0);
+            new ParamScale.Linear(-100, 100), Units.Cents, 0);
         VibratoDepth = Add("Vibrato", "Depth", c => c.Instrument.Vibrato.Depth, (c, v) => c.Instrument.Vibrato.Depth = Math.Round(v),
-            new ParamScale.Linear(0, 100), v => v == 0 ? "off" : Format.Cents(v), 0);
+            new ParamScale.Linear(0, 100), Units.CentsOrOff, 0);
         VibratoRate = Add("Vibrato", "Rate", c => c.Instrument.Vibrato.Rate, (c, v) => c.Instrument.Vibrato.Rate = v,
-            new ParamScale.Exponential(0.5, 12), Format.Hz, 5.5);
+            new ParamScale.Exponential(0.5, 12), Units.Hz, 5.5);
         VibratoDelay = Add("Vibrato", "Delay", c => c.Instrument.Vibrato.Delay, (c, v) => c.Instrument.Vibrato.Delay = v,
-            new ParamScale.Curved(0, 1.5), Format.Seconds, 0.2);
+            new ParamScale.Curved(0, 1.5), Units.Seconds, 0.2);
         Glide = Add("", "Glide", c => c.Instrument.Glide, (c, v) => c.Instrument.Glide = v,
-            new ParamScale.Curved(0, 1), Format.SecondsOrOff, 0);
+            new ParamScale.Curved(0, 1), Units.SecondsOrOff, 0);
         PitchSweep = Add("Pitch envelope", "Amount", c => c.Instrument.PitchEnvelope.Amount, (c, v) => c.Instrument.PitchEnvelope.Amount = v,
-            ParamScale.Stepped.Range(-48, 48), Format.Semitones, 0);
+            ParamScale.Stepped.Range(-48, 48), Units.Semitones, 0);
         PitchSweepTime = Add("Pitch envelope", "Time", c => c.Instrument.PitchEnvelope.Decay, (c, v) => c.Instrument.PitchEnvelope.Decay = v,
-            new ParamScale.Curved(0.005, 2), Format.Seconds, 0.1);
+            new ParamScale.Curved(0.005, 2), Units.Seconds, 0.1);
 
         // ---- Amp envelope ----
         (Attack, Decay, Sustain, Release) = EnvelopeParams("Amp", c => c.Instrument.Envelope, new Envelope());
 
         // ---- Filter ----
         Cutoff = Add("Filter", "Cutoff", c => c.Instrument.Filter.Cutoff, (c, v) => c.Instrument.Filter.Cutoff = Math.Round(v),
-            new ParamScale.Exponential(FilterSettings.MinCutoff, FilterSettings.MaxCutoff), Format.Hz, 2000);
+            new ParamScale.Exponential(FilterSettings.MinCutoff, FilterSettings.MaxCutoff), Units.Hz, 2000);
         Resonance = Add("Filter", "Resonance", c => c.Instrument.Filter.Resonance, (c, v) => c.Instrument.Filter.Resonance = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.2);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.2);
         FilterEnvelopeAmount = Add("Filter", "Env amount", c => c.Instrument.Filter.EnvelopeAmount, (c, v) => c.Instrument.Filter.EnvelopeAmount = Math.Round(v, 1),
-            new ParamScale.Linear(-6, 6), Format.Octaves, 0);
+            new ParamScale.Linear(-6, 6), Units.Octaves, 0);
         (FilterAttack, FilterDecay, FilterSustain, FilterRelease) =
             EnvelopeParams("Filter", c => c.Instrument.Filter.Envelope, new FilterSettings().Envelope);
 
         // ---- Effects ----
         DistortionDrive = Add("Distortion", "Drive", c => c.Instrument.Effects.Distortion.Drive, (c, v) => c.Instrument.Effects.Distortion.Drive = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.4);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.4);
         DistortionMix = Add("Distortion", "Mix", c => c.Instrument.Effects.Distortion.Mix, (c, v) => c.Instrument.Effects.Distortion.Mix = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 1);
+            new ParamScale.Linear(0, 1), Units.Percent, 1);
         CrushBits = Add("Bitcrush", "Bits", c => c.Instrument.Effects.Bitcrush.Bits, (c, v) => c.Instrument.Effects.Bitcrush.Bits = (int)v,
-            ParamScale.Stepped.Range(1, 16), Format.Bits, 6);
+            ParamScale.Stepped.Range(1, 16), Units.Bits, 6);
         CrushDownsample = Add("Bitcrush", "Rate", c => c.Instrument.Effects.Bitcrush.Downsample, (c, v) => c.Instrument.Effects.Bitcrush.Downsample = (int)v,
-            ParamScale.Stepped.Range(1, 32), Format.Times, 4);
+            ParamScale.Stepped.Range(1, 32), Units.Downsample, 4);
         ChorusRate = Add("Chorus", "Rate", c => c.Instrument.Effects.Chorus.Rate, (c, v) => c.Instrument.Effects.Chorus.Rate = v,
-            new ParamScale.Exponential(0.1, 5), Format.Hz, 0.8);
+            new ParamScale.Exponential(0.1, 5), Units.Hz, 0.8);
         ChorusDepth = Add("Chorus", "Depth", c => c.Instrument.Effects.Chorus.Depth, (c, v) => c.Instrument.Effects.Chorus.Depth = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.5);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.5);
         ChorusMix = Add("Chorus", "Mix", c => c.Instrument.Effects.Chorus.Mix, (c, v) => c.Instrument.Effects.Chorus.Mix = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.5);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.5);
         DelayTime = Add("Delay", "Time", c => c.Instrument.Effects.Delay.Beats, (c, v) => c.Instrument.Effects.Delay.Beats = v,
-            new ParamScale.Stepped(DelaySettings.BeatChoices), Format.Beats, 0.75);
+            new ParamScale.Stepped(DelaySettings.BeatChoices), Units.Beats, 0.75);
         DelayFeedback = Add("Delay", "Feedback", c => c.Instrument.Effects.Delay.Feedback, (c, v) => c.Instrument.Effects.Delay.Feedback = v,
-            new ParamScale.Linear(0, 0.95), Format.Percent, 0.35);
+            new ParamScale.Linear(0, 0.95), Units.Percent, 0.35);
         DelayMix = Add("Delay", "Mix", c => c.Instrument.Effects.Delay.Mix, (c, v) => c.Instrument.Effects.Delay.Mix = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.3);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.3);
         ReverbSize = Add("Reverb", "Size", c => c.Instrument.Effects.Reverb.Size, (c, v) => c.Instrument.Effects.Reverb.Size = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.6);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.6);
         ReverbDamping = Add("Reverb", "Damping", c => c.Instrument.Effects.Reverb.Damping, (c, v) => c.Instrument.Effects.Reverb.Damping = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.4);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.4);
         ReverbMix = Add("Reverb", "Mix", c => c.Instrument.Effects.Reverb.Mix, (c, v) => c.Instrument.Effects.Reverb.Mix = v,
-            new ParamScale.Linear(0, 1), Format.Percent, 0.25);
+            new ParamScale.Linear(0, 1), Units.Percent, 0.25);
     }
 
     public Channel Channel { get; private set; }
@@ -368,9 +368,9 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
     }
 
     private ParamViewModel Add(string group, string label, Func<Channel, double> get, Action<Channel, double> set,
-        ParamScale scale, Func<double, string> format, double defaultValue)
+        ParamScale scale, Unit unit, double defaultValue)
     {
-        var param = new ParamViewModel(this, group, label, get, set, scale, format, defaultValue);
+        var param = new ParamViewModel(this, group, label, get, set, scale, unit, defaultValue);
         _params.Add(param);
         return param;
     }
@@ -378,9 +378,9 @@ public sealed partial class ChannelEditorViewModel : ObservableObject
     private (ParamViewModel, ParamViewModel, ParamViewModel, ParamViewModel) EnvelopeParams(
         string group, Func<Channel, Envelope> envelope, Envelope defaults) =>
     (
-        Add(group, "Attack", c => envelope(c).Attack, (c, v) => envelope(c).Attack = v, new ParamScale.Curved(0.001, 3), Format.Seconds, defaults.Attack),
-        Add(group, "Decay", c => envelope(c).Decay, (c, v) => envelope(c).Decay = v, new ParamScale.Curved(0.001, 3), Format.Seconds, defaults.Decay),
-        Add(group, "Sustain", c => envelope(c).Sustain, (c, v) => envelope(c).Sustain = v, new ParamScale.Linear(0, 1), Format.Percent, defaults.Sustain),
-        Add(group, "Release", c => envelope(c).Release, (c, v) => envelope(c).Release = v, new ParamScale.Curved(0.001, 3), Format.Seconds, defaults.Release)
+        Add(group, "Attack", c => envelope(c).Attack, (c, v) => envelope(c).Attack = v, new ParamScale.Curved(0.001, 3), Units.Seconds, defaults.Attack),
+        Add(group, "Decay", c => envelope(c).Decay, (c, v) => envelope(c).Decay = v, new ParamScale.Curved(0.001, 3), Units.Seconds, defaults.Decay),
+        Add(group, "Sustain", c => envelope(c).Sustain, (c, v) => envelope(c).Sustain = v, new ParamScale.Linear(0, 1), Units.Percent, defaults.Sustain),
+        Add(group, "Release", c => envelope(c).Release, (c, v) => envelope(c).Release = v, new ParamScale.Curved(0.001, 3), Units.Seconds, defaults.Release)
     );
 }
