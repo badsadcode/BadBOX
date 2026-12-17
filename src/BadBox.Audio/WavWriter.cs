@@ -2,12 +2,11 @@ using System.Buffers.Binary;
 
 namespace BadBox.Audio;
 
-/// <summary>Writes mono float samples as a 16-bit PCM WAV file.</summary>
+/// <summary>Writes float samples (interleaved if stereo) as a 16-bit PCM WAV file.</summary>
 public static class WavWriter
 {
-    public static void Write(Stream stream, ReadOnlySpan<float> samples, int sampleRate)
+    public static void Write(Stream stream, ReadOnlySpan<float> samples, int sampleRate, short channels = 2)
     {
-        const short channels = 1;
         const short bitsPerSample = 16;
         int dataSize = samples.Length * sizeof(short);
         Span<byte> header = stackalloc byte[44];
@@ -21,7 +20,7 @@ public static class WavWriter
         BinaryPrimitives.WriteInt16LittleEndian(header[22..], channels);
         BinaryPrimitives.WriteInt32LittleEndian(header[24..], sampleRate);
         BinaryPrimitives.WriteInt32LittleEndian(header[28..], sampleRate * channels * bitsPerSample / 8);
-        BinaryPrimitives.WriteInt16LittleEndian(header[32..], channels * bitsPerSample / 8);
+        BinaryPrimitives.WriteInt16LittleEndian(header[32..], (short)(channels * bitsPerSample / 8));
         BinaryPrimitives.WriteInt16LittleEndian(header[34..], bitsPerSample);
         "data"u8.CopyTo(header[36..]);
         BinaryPrimitives.WriteInt32LittleEndian(header[40..], dataSize);

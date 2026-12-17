@@ -14,15 +14,23 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project src/BadBox.App
 ```
 
-Press **Space** or the big round button to play the demo song.
+Press **Space** or the big round button to play the demo song. Playback repeats the loop region.
 
 - **Sequence grid** (top): each row is a channel, each box is a bar, and the number is the pattern
   that plays there. Click a box to edit it; scroll over it to change the pattern number (0 = silence).
+  Drag across the bar numbers to set the loop; double-click them to loop the whole song.
+- **Channels**: rename by clicking the name, **M** mutes, **S** solos, **•••** duplicates or deletes.
+  **+ Channel** adds one. **Bars** and **Beats** set the song length and time signature.
 - **Piano roll** (bottom): click to add a note (you hear it), drag right to make it longer, click a note
   to delete it. Click the note names on the left to hear a pitch without adding anything.
   Drawing into an empty bar creates a new pattern automatically.
-- **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers notes, pattern numbers,
-  waveforms and tempo. Undo jumps to the bar that changed so you can see what happened.
+  **Grid** sets the snap, including triplets.
+- **Side panel**: the selected channel's volume and pan, and its instrument (waveform, level, detune,
+  envelope).
+- **Undo / Redo**: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z; Cmd on macOS). Covers every edit. Undo jumps to
+  what changed so you can see it.
+
+See [ROADMAP.md](ROADMAP.md) for where this is going.
 - Patterns are shared: change pattern 2 and every bar that plays pattern 2 changes too.
 
 ## Project layout
@@ -37,15 +45,21 @@ Press **Space** or the big round button to play the demo song.
 | `tests/BadBox.App.Tests` | UI tests: drive the real window headlessly with simulated mouse and keyboard | App |
 | `tools/BadBox.Screenshots` | Renders the UI without a screen and saves PNGs, one per theme | App |
 
-How sound gets made: `Sequencer` walks the song step by step and starts a `Voice` for each note.
-Each voice is an oscillator multiplied by an envelope. The voices are summed and soft-clipped, and
-an `IAudioOutput` pulls the result in blocks on its own thread. What the output actually plays is a
-`LiveMixer`: the song (when playing) plus note previews, so you hear notes while editing even when
+How sound gets made: `Sequencer` walks the song tick by tick (96 ticks per beat) and starts a `Voice`
+for each note. Each voice is an oscillator multiplied by an envelope. Each channel's voices are summed,
+then placed in stereo with the channel's volume and pan. `MasterBus` applies master volume and a
+limiter. An `IAudioOutput` pulls the result in blocks on its own thread. What the output actually plays
+is a `LiveMixer`: the song (when playing) plus note previews, so you hear notes while editing even when
 the song is stopped.
+
+How editing and audio stay apart: the audio thread never reads the `Song` the UI is editing. After every
+edit the UI builds a `SongSnapshot` (an immutable copy, cheap because note lists are already immutable)
+and hands it over; the audio thread switches to it between blocks.
 
 How undo works: every edit is done first, then recorded in `UndoHistory` (Core) with two small
 functions, one to undo it and one to redo it. Edits that share a merge key in a row (a note plus
-the drag that lengthens it, or a burst of tempo clicks) collapse into one undo step.
+the drag that lengthens it, or a burst of tempo clicks) collapse into one undo step. Undo actions always
+refer to model objects (a `Channel`, a `Pattern`, a bar number), never to view models, which get rebuilt.
 
 ## Themes
 

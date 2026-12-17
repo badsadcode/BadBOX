@@ -3,9 +3,12 @@ namespace BadBox.Core;
 /// <summary>A short original tune so the app makes noise the moment you press Play.</summary>
 public static class DemoSong
 {
+    // The tune is written in sixteenth-note steps; this converts steps to ticks.
+    private const int Step = Song.TicksPerBeat / 4;
+
     public static Song Create()
     {
-        var song = new Song { Name = "First Light", Tempo = 132, BarCount = 8 };
+        var song = new Song { Name = "First Light", Tempo = 132, BarCount = 8, LoopLength = 8 };
 
         // Chord progression for the 8 bars: Am  F  C  G  Am  F  C  G
         int[] chordOrder = [1, 2, 3, 4, 1, 2, 3, 4];
@@ -40,6 +43,7 @@ public static class DemoSong
             },
             Patterns = [.. triads.Select(Stabs)],
             Sequence = [0, 0, 0, 0, 1, 2, 3, 4],
+            Pan = -0.35,
         };
 
         // --- Bass: triangle, root and octave bouncing on eighth notes ---------------------
@@ -73,6 +77,7 @@ public static class DemoSong
                       (36, 8, 1), (36, 10, 1), (60, 12, 1), (60, 13, 1), (60, 14, 1), (60, 15, 1)),
             ],
             Sequence = [1, 1, 1, 2, 1, 1, 1, 2],
+            Pan = 0.25,
         };
 
         song.Channels.AddRange([lead, harmony, bass, drums]);
@@ -84,7 +89,7 @@ public static class DemoSong
     {
         var pattern = new Pattern();
         foreach (var (pitch, start, length) in notes)
-            pattern.Add(new Note(pitch, start, length));
+            pattern.Add(new Note(pitch, start * Step, length * Step));
         return pattern;
     }
 
@@ -93,7 +98,7 @@ public static class DemoSong
         var pattern = new Pattern();
         foreach (int step in (int[])[2, 6, 10, 14])
             foreach (int pitch in triad)
-                pattern.Add(new Note(pitch, step, 1));
+                pattern.Add(new Note(pitch, step * Step, Step));
         return pattern;
     }
 
@@ -101,7 +106,7 @@ public static class DemoSong
     {
         var pattern = new Pattern();
         for (int step = 0; step < 16; step += 2)
-            pattern.Add(new Note(step % 4 == 0 ? root : root + 12, step, 2));
+            pattern.Add(new Note(step % 4 == 0 ? root : root + 12, step * Step, 2 * Step));
         return pattern;
     }
 }

@@ -54,6 +54,6 @@ public sealed class ThemeManager(Application app)
 
     public Color Color(string key) => Brush(key) is ISolidColorBrush solid ? solid.Color : Colors.Magenta;
 
-    /// <summary>Channel colours cycle through the theme's four channel brushes.</summary>
-    public Color ChannelColor(int channelIndex) => Color($"BB.Channel{channelIndex % 4}");
+    /// <summary>Channel colours cycle through the theme's eight channel brushes (BB.Channel0 to BB.Channel7).</summary>
+    public Color ChannelColor(int channelIndex) => Color($"BB.Channel{channelIndex % 8}");
 }

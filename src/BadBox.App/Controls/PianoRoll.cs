@@ -9,11 +9,12 @@ using BadBox.Core;
 namespace BadBox.App.Controls;
 
 /// <summary>
-/// Draws one pattern as a grid (pitch rows × step columns) and turns mouse input into note edits.
+/// Draws one pattern as a grid (pitch rows × time) and turns mouse input into note edits.
 /// </summary>
 /// <remarks>
 /// The control never changes the pattern itself. It raises <see cref="NoteAdded"/>, <see cref="NoteRemoved"/>
 /// and <see cref="NoteResized"/>; whoever owns the song applies the change and hands back new <see cref="Notes"/>.
+/// Time is in ticks; clicks snap to <see cref="GridTicks"/>.
 /// Mouse: click empty cell = add note (drag right to lengthen), click a note = delete it,
 /// click the keyboard column on the left = hear that pitch (<see cref="PitchAuditioned"/>).
 /// </remarks>
@@ -27,12 +28,14 @@ public sealed class PianoRoll : Control
 
     public static readonly StyledProperty<ImmutableArray<Note>> NotesProperty =
         AvaloniaProperty.Register<PianoRoll, ImmutableArray<Note>>(nameof(Notes), ImmutableArray<Note>.Empty);
-    public static readonly StyledProperty<int> StepsPerBarProperty =
-        AvaloniaProperty.Register<PianoRoll, int>(nameof(StepsPerBar), 16);
-    public static readonly StyledProperty<int> StepsPerBeatProperty =
-        AvaloniaProperty.Register<PianoRoll, int>(nameof(StepsPerBeat), 4);
-    public static readonly StyledProperty<int> PlayheadStepProperty =
-        AvaloniaProperty.Register<PianoRoll, int>(nameof(PlayheadStep), -1);
+    public static readonly StyledProperty<int> TicksPerBarProperty =
+        AvaloniaProperty.Register<PianoRoll, int>(nameof(TicksPerBar), 384);
+    public static readonly StyledProperty<int> TicksPerBeatProperty =
+        AvaloniaProperty.Register<PianoRoll, int>(nameof(TicksPerBeat), 96);
+    public static readonly StyledProperty<int> GridTicksProperty =
+        AvaloniaProperty.Register<PianoRoll, int>(nameof(GridTicks), 24);
+    public static readonly StyledProperty<int> PlayheadTickProperty =
+        AvaloniaProperty.Register<PianoRoll, int>(nameof(PlayheadTick), -1);
 
     public static readonly StyledProperty<IBrush?> BackgroundProperty =
         AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(Background));
@@ -53,7 +56,7 @@ public sealed class PianoRoll : Control
 
     static PianoRoll()
     {
-        AffectsRender<PianoRoll>(NotesProperty, StepsPerBarProperty, StepsPerBeatProperty, PlayheadStepProperty,
+        AffectsRender<PianoRoll>(NotesProperty, TicksPerBarProperty, TicksPerBeatProperty, GridTicksProperty, PlayheadTickProperty,
             BackgroundProperty, BlackKeyRowBrushProperty, GridLineBrushProperty, BeatLineBrushProperty,
             NoteBrushProperty, LabelBrushProperty, PlayheadBrushProperty);
         FocusableProperty.OverrideDefaultValue<PianoRoll>(true);
@@ -67,10 +70,12 @@ public sealed class PianoRoll : Control
     public event Action<int>? PitchAuditioned;
 
     public ImmutableArray<Note> Notes { get => GetValue(NotesProperty); set => SetValue(NotesProperty, value); }
-    public int StepsPerBar { get => GetValue(StepsPerBarProperty); set => SetValue(StepsPerBarProperty, value); }
-    public int StepsPerBeat { get => GetValue(StepsPerBeatProperty); set => SetValue(StepsPerBeatProperty, value); }
-    /// <summary>Step within the pattern to highlight, or -1 for none.</summary>
-    public int PlayheadStep { get => GetValue(PlayheadStepProperty); set => SetValue(PlayheadStepProperty, value); }
+    public int TicksPerBar { get => GetValue(TicksPerBarProperty); set => SetValue(TicksPerBarProperty, value); }
+    public int TicksPerBeat { get => GetValue(TicksPerBeatProperty); set => SetValue(TicksPerBeatProperty, value); }
+    /// <summary>Snap size: notes start and end on multiples of this.</summary>
+    public int GridTicks { get => GetValue(GridTicksProperty); set => SetValue(GridTicksProperty, value); }
+    /// <summary>Tick within the pattern being played, or -1 for none.</summary>
+    public int PlayheadTick { get => GetValue(PlayheadTickProperty); set => SetValue(PlayheadTickProperty, value); }
 
     public IBrush? Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
     public IBrush? BlackKeyRowBrush { get => GetValue(BlackKeyRowBrushProperty); set => SetValue(BlackKeyRowBrushProperty, value); }
@@ -83,7 +88,9 @@ public sealed class PianoRoll : Control
     /// <summary>Vertical position of the top of a pitch's row. Used to scroll a pitch into view.</summary>
     public static double RowTop(int pitch) => (HighestPitch - pitch) * RowHeight;
 
-    private double StepWidth => Math.Max(1, (Bounds.Width - KeyWidth) / Math.Max(1, StepsPerBar));
+    /// <summary>Horizontal pixels per tick.</summary>
+    private double TickWidth => Math.Max(0.01, (Bounds.Width - KeyWidth) / Math.Max(1, TicksPerBar));
+    private int Grid => Math.Max(1, GridTicks);
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -94,7 +101,7 @@ public sealed class PianoRoll : Control
     public override void Render(DrawingContext context)
     {
         var size = Bounds.Size;
-        double stepWidth = StepWidth;
+        double tickWidth = TickWidth;
         var gridPen = new Pen(GridLineBrush, 1);
         var beatPen = new Pen(BeatLineBrush, 1);
 
@@ -113,32 +120,39 @@ public sealed class PianoRoll : Control
                 DrawLabel(context, Pitch.Name(pitch), new Point(8, y));
         }
 
-        // Columns: a line per step, stronger on each beat.
-        for (int step = 0; step <= StepsPerBar; step++)
+        // Columns: a line per grid cell, stronger on each beat.
+        for (int tick = 0; tick <= TicksPerBar; tick += Grid)
+            DrawColumnLine(context, tick % TicksPerBeat == 0 ? beatPen : gridPen, tick, tickWidth, size.Height);
+        // Beat lines even when the grid doesn't land on beats (e.g. triplets across a beat boundary).
+        for (int tick = 0; tick <= TicksPerBar; tick += TicksPerBeat)
+            DrawColumnLine(context, beatPen, tick, tickWidth, size.Height);
+
+        if (Notes.IsDefaultOrEmpty == false)
         {
-            double x = Math.Round(KeyWidth + step * stepWidth) + 0.5;
-            context.DrawLine(step % StepsPerBeat == 0 ? beatPen : gridPen, new Point(x, 0), new Point(x, size.Height));
+            foreach (var note in Notes)
+            {
+                if (note.Pitch < LowestPitch || note.Pitch > HighestPitch || note.Start >= TicksPerBar)
+                    continue;
+                var rect = new Rect(KeyWidth + note.Start * tickWidth + 2, RowTop(note.Pitch) + 1.5,
+                                    Math.Max(4, note.Length * tickWidth - 3), RowHeight - 3);
+                // Notes under the playhead light up.
+                bool lit = PlayheadTick >= note.Start && PlayheadTick < note.End;
+                using (context.PushOpacity(lit ? 1.0 : 0.85))
+                    context.DrawRectangle(NoteBrush ?? Brushes.HotPink, null, rect, 3, 3);
+            }
         }
 
-        if (PlayheadStep >= 0 && PlayheadStep < StepsPerBar && PlayheadBrush is not null)
+        if (PlayheadTick >= 0 && PlayheadTick < TicksPerBar && PlayheadBrush is not null)
         {
-            using (context.PushOpacity(0.12))
-                context.FillRectangle(PlayheadBrush, new Rect(KeyWidth + PlayheadStep * stepWidth, 0, stepWidth, size.Height));
+            double x = KeyWidth + PlayheadTick * tickWidth;
+            context.FillRectangle(PlayheadBrush, new Rect(x - 1, 0, 2, size.Height));
         }
+    }
 
-        if (Notes.IsDefaultOrEmpty)
-            return;
-        foreach (var note in Notes)
-        {
-            if (note.Pitch < LowestPitch || note.Pitch > HighestPitch)
-                continue;
-            var rect = new Rect(KeyWidth + note.Start * stepWidth + 2, RowTop(note.Pitch) + 1.5,
-                                Math.Max(4, note.Length * stepWidth - 3), RowHeight - 3);
-            // Notes under the playhead light up.
-            bool lit = PlayheadStep >= note.Start && PlayheadStep < note.End;
-            using (context.PushOpacity(lit ? 1.0 : 0.85))
-                context.DrawRectangle(NoteBrush ?? Brushes.HotPink, null, rect, 3, 3);
-        }
+    private static void DrawColumnLine(DrawingContext context, Pen pen, int tick, double tickWidth, double height)
+    {
+        double x = Math.Round(KeyWidth + tick * tickWidth) + 0.5;
+        context.DrawLine(pen, new Point(x, 0), new Point(x, height));
     }
 
     private void DrawLabel(DrawingContext context, string text, Point origin)
@@ -148,14 +162,14 @@ public sealed class PianoRoll : Control
         context.DrawText(formatted, new Point(origin.X, origin.Y + (RowHeight - formatted.Height) / 2));
     }
 
-    private int StepAt(double x) => (int)Math.Floor((x - KeyWidth) / StepWidth);
+    private int TickAt(double x) => (int)Math.Floor((x - KeyWidth) / TickWidth);
     private static int PitchAt(double y) => HighestPitch - (int)Math.Floor(y / RowHeight);
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         var position = e.GetPosition(this);
-        int step = StepAt(position.X);
+        int tick = TickAt(position.X);
         int pitch = PitchAt(position.Y);
         if (position.X < KeyWidth && pitch >= LowestPitch && pitch <= HighestPitch)
         {
@@ -163,13 +177,13 @@ public sealed class PianoRoll : Control
             e.Handled = true;
             return;
         }
-        if (step < 0 || step >= StepsPerBar || pitch < LowestPitch || pitch > HighestPitch)
+        if (tick < 0 || tick >= TicksPerBar || pitch < LowestPitch || pitch > HighestPitch)
             return;
 
         e.Handled = true;
         foreach (var note in Notes)
         {
-            if (note.Covers(pitch, step))
+            if (note.Covers(pitch, tick))
             {
                 NoteRemoved?.Invoke(note);
                 return;
@@ -178,7 +192,8 @@ public sealed class PianoRoll : Control
 
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
-        var added = new Note(pitch, step, 1);
+        int start = tick / Grid * Grid;
+        var added = new Note(pitch, start, Math.Min(Grid, TicksPerBar - start));
         NoteAdded?.Invoke(added);
         _dragging = added;
         e.Pointer.Capture(this);
@@ -190,8 +205,10 @@ public sealed class PianoRoll : Control
         if (_dragging is not { } note)
             return;
 
-        int step = StepAt(e.GetPosition(this).X);
-        int length = Math.Clamp(step - note.Start + 1, 1, StepsPerBar - note.Start);
+        // The note ends at the grid line after the pointer, but never before its first grid cell ends.
+        int tick = TickAt(e.GetPosition(this).X);
+        int end = (tick / Grid + 1) * Grid;
+        int length = Math.Clamp(end - note.Start, Math.Min(Grid, TicksPerBar - note.Start), TicksPerBar - note.Start);
         if (length == note.Length)
             return;
         var resized = note with { Length = length };

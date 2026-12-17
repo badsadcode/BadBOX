@@ -1,8 +1,6 @@
-using BadBox.Core;
-
 namespace BadBox.Audio;
 
-/// <summary>Runs an <see cref="Envelope"/> one sample at a time. Linear segments, simple and predictable.</summary>
+/// <summary>Runs an ADSR envelope (from <see cref="InstrumentSettings"/>) one sample at a time. Linear segments, simple and predictable.</summary>
 public struct EnvelopeGenerator
 {
     private enum Stage { Attack, Decay, Sustain, Release, Done }
@@ -19,13 +17,13 @@ public struct EnvelopeGenerator
     private Stage _stage;
     private double _level;
 
-    public EnvelopeGenerator(Envelope envelope, int sampleRate)
+    public EnvelopeGenerator(InstrumentSettings settings, int sampleRate)
     {
         _sampleRate = sampleRate;
-        _sustain = Math.Clamp(envelope.Sustain, 0, 1);
-        _attackStep = 1.0 / (Math.Max(envelope.Attack, MinSeconds) * sampleRate);
-        _decayStep = (1.0 - _sustain) / (Math.Max(envelope.Decay, MinSeconds) * sampleRate);
-        _releaseSeconds = Math.Max(envelope.Release, MinSeconds);
+        _sustain = Math.Clamp(settings.Sustain, 0, 1);
+        _attackStep = 1.0 / (Math.Max(settings.Attack, MinSeconds) * sampleRate);
+        _decayStep = (1.0 - _sustain) / (Math.Max(settings.Decay, MinSeconds) * sampleRate);
+        _releaseSeconds = Math.Max(settings.Release, MinSeconds);
         _stage = Stage.Attack;
         _level = 0;
     }

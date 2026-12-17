@@ -7,13 +7,8 @@ public class LiveMixerTests
 {
     private const int Rate = 44100;
 
-    private static float Peak(ReadOnlySpan<float> samples)
-    {
-        float peak = 0;
-        foreach (var s in samples)
-            peak = Math.Max(peak, Math.Abs(s));
-        return peak;
-    }
+    private static InstrumentSettings Square(double release = 0.01, double volume = 0.8) =>
+        InstrumentSettings.From(new Instrument { Volume = volume, Envelope = new Envelope { Release = release } });
 
     [Fact]
     public void Silent_when_nothing_is_playing()
@@ -31,14 +26,26 @@ public class LiveMixerTests
     public void Preview_sounds_and_then_stops()
     {
         var mixer = new LiveMixer(Rate);
-        var instrument = new Instrument { Envelope = new Envelope { Release = 0.01 } };
-        var buffer = new float[Rate / 2];
+        var buffer = new float[Rate]; // half a second of stereo
 
-        mixer.Preview(instrument, 69, seconds: 0.1);
+        mixer.Preview(Square(), 69, seconds: 0.1);
         mixer.Read(buffer);
 
-        Assert.True(Peak(buffer.AsSpan(0, Rate / 20)) > 0.1f);     // audible at the start
-        Assert.Equal(0f, Peak(buffer.AsSpan(Rate / 4)));            // gone after 0.1 s + release
+        Assert.True(AudioTests.Peak(buffer.AsSpan(0, Rate / 10)) > 0.1f);  // audible at the start
+        Assert.Equal(0f, AudioTests.Peak(buffer.AsSpan(Rate / 2)));        // gone after 0.1 s + release
+    }
+
+    [Fact]
+    public void Preview_follows_the_channel_pan()
+    {
+        var mixer = new LiveMixer(Rate);
+        var buffer = new float[8192];
+
+        mixer.Preview(Square(), 69, seconds: 0.5, pan: 1f);
+        mixer.Read(buffer);
+
+        Assert.Equal(0f, AudioTests.Peak(AudioTests.Left(buffer)));
+        Assert.True(AudioTests.Peak(AudioTests.Right(buffer)) > 0.1f);
     }
 
     [Fact]
@@ -47,12 +54,11 @@ public class LiveMixerTests
         var song = DemoSong.Create();
         foreach (var channel in song.Channels)
             channel.Instrument.Volume = 1.0;
-        var mixer = new LiveMixer(Rate) { Sequencer = new Sequencer(song, Rate) };
-        var loud = new Instrument { Volume = 1.0 };
-        var buffer = new float[Rate];
+        var mixer = new LiveMixer(Rate) { Sequencer = new Sequencer(SongSnapshot.From(song), Rate), MasterVolume = 1 };
+        var buffer = new float[Rate * 2];
 
         for (int i = 0; i < 16; i++)
-            mixer.Preview(loud, 60 + i, seconds: 1);
+            mixer.Preview(Square(volume: 1), 60 + i, seconds: 1, volume: 1);
         mixer.Read(buffer);
 
         Assert.All(buffer, s => Assert.InRange(s, -1f, 1f));
@@ -61,14 +67,14 @@ public class LiveMixerTests
     [Fact]
     public void Stopping_the_song_leaves_previews_working()
     {
-        var mixer = new LiveMixer(Rate) { Sequencer = new Sequencer(DemoSong.Create(), Rate) };
-        var buffer = new float[2048];
+        var mixer = new LiveMixer(Rate) { Sequencer = new Sequencer(SongSnapshot.From(DemoSong.Create()), Rate) };
+        var buffer = new float[4096];
         mixer.Read(buffer);
 
         mixer.Sequencer = null;
-        mixer.Preview(new Instrument(), 72, seconds: 0.2);
+        mixer.Preview(Square(), 72, seconds: 0.2);
         mixer.Read(buffer);
 
-        Assert.True(Peak(buffer) > 0.1f);
+        Assert.True(AudioTests.Peak(buffer) > 0.1f);
     }
 }

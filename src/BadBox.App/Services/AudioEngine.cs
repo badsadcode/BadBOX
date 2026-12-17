@@ -7,6 +7,10 @@ namespace BadBox.App.Services;
 /// Connects the UI to the speakers. The output is started on first use and then keeps running with a
 /// <see cref="LiveMixer"/>, so note previews can be heard whether or not the song is playing.
 /// </summary>
+/// <remarks>
+/// The audio thread never touches <see cref="Song"/> directly: <see cref="Play"/> and <see cref="Sync"/>
+/// hand it a frozen <see cref="SongSnapshot"/>. Call <see cref="Sync"/> after every edit.
+/// </remarks>
 public sealed class AudioEngine(IAudioOutput output) : IDisposable
 {
     private readonly LiveMixer _mixer = new(output.SampleRate);
@@ -15,21 +19,33 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     public bool HasDevice => output is not NullAudioOutput;
     public bool IsPlaying => _mixer.Sequencer is not null;
 
-    /// <summary>Song position of the step being heard, or -1 when stopped.</summary>
-    public int CurrentStep => _mixer.Sequencer?.CurrentStep ?? -1;
+    /// <summary>Song tick being heard, or -1 when stopped.</summary>
+    public int CurrentTick => _mixer.Sequencer?.CurrentTick ?? -1;
 
+    /// <summary>Ticks per bar of the song as the audio thread currently has it.</summary>
+    public int TicksPerBar => _mixer.Sequencer?.TicksPerBar ?? 1;
+
+    /// <summary>Starts the song at the beginning of its loop region.</summary>
     public void Play(Song song)
     {
-        _mixer.Sequencer = new Sequencer(song, output.SampleRate);
+        _mixer.MasterVolume = (float)song.MasterVolume;
+        _mixer.Sequencer = new Sequencer(SongSnapshot.From(song), output.SampleRate);
         EnsureRunning();
     }
 
     public void Stop() => _mixer.Sequencer = null;
 
-    /// <summary>Plays one note with a channel's instrument (muted or not: it's an audition).</summary>
-    public void Preview(Instrument instrument, int pitch, double seconds)
+    /// <summary>Hands the latest version of the song to the audio thread. Cheap; call after every edit.</summary>
+    public void Sync(Song song)
     {
-        _mixer.Preview(instrument, pitch, seconds);
+        _mixer.MasterVolume = (float)song.MasterVolume;
+        _mixer.Sequencer?.Update(SongSnapshot.From(song));
+    }
+
+    /// <summary>Plays one note through a channel's instrument, volume and pan (even if muted: it's an audition).</summary>
+    public void Preview(Channel channel, int pitch, double seconds)
+    {
+        _mixer.Preview(InstrumentSettings.From(channel.Instrument), pitch, seconds, (float)channel.Volume, (float)channel.Pan);
         EnsureRunning();
     }
 

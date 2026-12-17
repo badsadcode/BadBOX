@@ -7,4 +7,6 @@ public sealed class Envelope
     public double Decay { get; set; } = 0.1;
     public double Sustain { get; set; } = 0.7;
     public double Release { get; set; } = 0.08;
+
+    public Envelope Clone() => (Envelope)MemberwiseClone();
 }

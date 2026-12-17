@@ -3,15 +3,16 @@ using System.Text.Json.Serialization;
 namespace BadBox.Core;
 
 /// <summary>
-/// One note inside a pattern.
+/// One note inside a pattern. Positions are in ticks: <see cref="Song.TicksPerBeat"/> per beat,
+/// fine enough for sixteenths, thirty-seconds and triplets.
 /// </summary>
 /// <param name="Pitch">MIDI note number (60 = middle C, 69 = A4 = 440 Hz).</param>
-/// <param name="Start">First step of the note, counted from the start of the pattern.</param>
-/// <param name="Length">Duration in steps (at least 1).</param>
+/// <param name="Start">First tick of the note, counted from the start of the pattern (bar).</param>
+/// <param name="Length">Duration in ticks (at least 1).</param>
 public readonly record struct Note(int Pitch, int Start, int Length)
 {
-    /// <summary>First step after the note has ended.</summary>
+    /// <summary>First tick after the note has ended.</summary>
     [JsonIgnore] public int End => Start + Length;
 
-    public bool Covers(int pitch, int step) => Pitch == pitch && step >= Start && step < End;
+    public bool Covers(int pitch, int tick) => Pitch == pitch && tick >= Start && tick < End;
 }

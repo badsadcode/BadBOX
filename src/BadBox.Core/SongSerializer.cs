@@ -1,9 +1,10 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace BadBox.Core;
 
-/// <summary>Saves and loads songs as indented JSON (the .badbox format).</summary>
+/// <summary>Saves and loads songs as indented JSON (the .badbox format), upgrading old files on load.</summary>
 public static class SongSerializer
 {
     public const string FileExtension = ".badbox";
@@ -19,18 +20,52 @@ public static class SongSerializer
 
     public static string ToJson(Song song) => JsonSerializer.Serialize(song, Options);
 
-    public static Song Load(Stream stream) => Finish(JsonSerializer.Deserialize<Song>(stream, Options));
+    public static Song Load(Stream stream) => FromNode(JsonNode.Parse(stream));
 
-    public static Song FromJson(string json) => Finish(JsonSerializer.Deserialize<Song>(json, Options));
+    public static Song FromJson(string json) => FromNode(JsonNode.Parse(json));
 
-    private static Song Finish(Song? song)
+    private static Song FromNode(JsonNode? node)
     {
-        if (song is null)
+        if (node is not JsonObject root)
             throw new InvalidDataException("The file does not contain a song.");
-        if (song.FormatVersion > Song.CurrentFormatVersion)
-            throw new InvalidDataException(
-                $"This song was saved by a newer version of BadBox (format {song.FormatVersion}).");
+
+        int version = root["formatVersion"]?.GetValue<int>() ?? 1;
+        if (version > Song.CurrentFormatVersion)
+            throw new InvalidDataException($"This song was saved by a newer version of BadBox (format {version}).");
+        if (version < 2)
+            MigrateV1ToV2(root);
+
+        var song = root.Deserialize<Song>(Options) ?? throw new InvalidDataException("The file does not contain a song.");
+        song.FormatVersion = Song.CurrentFormatVersion;
         song.Normalize();
         return song;
+    }
+
+    /// <summary>
+    /// v1 stored note positions in grid steps (stepsPerBeat per beat). v2 uses ticks.
+    /// Everything else new in v2 has sensible defaults, except the loop, which should cover the whole song.
+    /// </summary>
+    private static void MigrateV1ToV2(JsonObject root)
+    {
+        int stepsPerBeat = root["stepsPerBeat"]?.GetValue<int>() ?? 4;
+        if (stepsPerBeat <= 0 || Song.TicksPerBeat % stepsPerBeat != 0)
+            throw new InvalidDataException($"Unsupported grid in old song file: {stepsPerBeat} steps per beat.");
+        int ticksPerStep = Song.TicksPerBeat / stepsPerBeat;
+
+        foreach (var channel in root["channels"]?.AsArray() ?? [])
+            foreach (var pattern in channel?["patterns"]?.AsArray() ?? [])
+                foreach (var note in pattern?["notes"]?.AsArray() ?? [])
+                {
+                    if (note is null)
+                        continue;
+                    note["start"] = note["start"]!.GetValue<int>() * ticksPerStep;
+                    note["length"] = note["length"]!.GetValue<int>() * ticksPerStep;
+                }
+
+        root.Remove("stepsPerBeat");
+        root["gridPerBeat"] = stepsPerBeat;
+        root["loopStart"] = 0;
+        root["loopLength"] = root["barCount"]?.GetValue<int>() ?? 8;
+        root["formatVersion"] = 2;
     }
 }

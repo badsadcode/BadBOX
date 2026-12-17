@@ -25,7 +25,7 @@ public sealed class CapturingOutput : IAudioOutput
     {
         if (Source is null)
             return 0;
-        var buffer = new float[count];
+        var buffer = new float[count * 2]; // stereo
         Source.Read(buffer);
         return buffer.Max(Math.Abs);
     }
@@ -39,7 +39,7 @@ public sealed class Harness
         var app = (App)Application.Current!;
         Output = new CapturingOutput();
         ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs: null);
-        Window = new MainWindow { DataContext = ViewModel, Width = 1280, Height = 820 };
+        Window = new MainWindow { DataContext = ViewModel, Width = 1360, Height = 880 };
         Window.Show();
         Dispatcher.UIThread.RunJobs();
     }
@@ -51,11 +51,11 @@ public sealed class Harness
 
     public SequenceCellViewModel Cell(int channel, int bar) => ViewModel.Channels[channel].Cells[bar];
 
-    /// <summary>Window coordinates of the centre of a piano roll grid cell.</summary>
-    public Point RollPoint(int pitch, int step)
+    /// <summary>Window coordinates of a point a few ticks after <paramref name="tick"/> in a pitch's row of the piano roll.</summary>
+    public Point RollPoint(int pitch, int tick)
     {
-        double stepWidth = (Roll.Bounds.Width - PianoRoll.KeyWidth) / Roll.StepsPerBar;
-        var local = new Point(PianoRoll.KeyWidth + (step + 0.5) * stepWidth, PianoRoll.RowTop(pitch) + PianoRoll.RowHeight / 2);
+        double tickWidth = (Roll.Bounds.Width - PianoRoll.KeyWidth) / Roll.TicksPerBar;
+        var local = new Point(PianoRoll.KeyWidth + (tick + 4) * tickWidth, PianoRoll.RowTop(pitch) + PianoRoll.RowHeight / 2);
         return Roll.TranslatePoint(local, Window)!.Value;
     }
 

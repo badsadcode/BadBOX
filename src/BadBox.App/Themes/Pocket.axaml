@@ -21,4 +21,8 @@
   <SolidColorBrush x:Key="BB.Channel1" Color="#306230" />
   <SolidColorBrush x:Key="BB.Channel2" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Channel3" Color="#306230" />
+  <SolidColorBrush x:Key="BB.Channel4" Color="#0F380F" />
+  <SolidColorBrush x:Key="BB.Channel5" Color="#306230" />
+  <SolidColorBrush x:Key="BB.Channel6" Color="#0F380F" />
+  <SolidColorBrush x:Key="BB.Channel7" Color="#306230" />
 </ResourceDictionary>

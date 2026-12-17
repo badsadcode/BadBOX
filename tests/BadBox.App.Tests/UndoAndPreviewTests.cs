@@ -36,13 +36,14 @@ public class UndoAndPreviewTests
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(1, 0));
 
-        h.Window.MouseDown(h.RollPoint(64, 2), MouseButton.Left);
-        h.Window.MouseMove(h.RollPoint(64, 4));
-        h.Window.MouseMove(h.RollPoint(64, 6));
-        h.Window.MouseUp(h.RollPoint(64, 6), MouseButton.Left);
+        h.Window.MouseDown(h.RollPoint(64, 2 * 24), MouseButton.Left);
+        h.Window.MouseMove(h.RollPoint(64, 4 * 24));
+        h.Window.MouseMove(h.RollPoint(64, 6 * 24));
+        h.Window.MouseUp(h.RollPoint(64, 6 * 24), MouseButton.Left);
         h.Pump();
 
-        Assert.Equal([new Note(64, 2, 5)], h.ViewModel.SelectedNotes.ToArray());
+        // Snapped to the 1/16 grid: starts at sixteenth 2, ends after sixteenth 6.
+        Assert.Equal([new Note(64, 2 * 24, 5 * 24)], h.ViewModel.SelectedNotes.ToArray());
 
         h.ViewModel.UndoCommand.Execute(null);
         Assert.Empty(h.ViewModel.SelectedNotes);
@@ -87,7 +88,7 @@ public class UndoAndPreviewTests
         var h = new Harness();
         var edited = h.Cell(2, 3);
         h.ViewModel.SelectCell(edited);
-        h.ViewModel.AddNote(new Note(40, 15, 1));
+        h.ViewModel.AddNote(new Note(40, 15 * 24, 24));
         h.ViewModel.SelectCell(h.Cell(0, 6));
 
         h.ViewModel.UndoCommand.Execute(null);
@@ -100,11 +101,11 @@ public class UndoAndPreviewTests
     {
         var h = new Harness();
         h.ViewModel.SelectCell(h.Cell(0, 0));
-        h.ViewModel.SelectedWaveform = Waveform.Saw;
+        h.ViewModel.Editor!.Waveform = Waveform.Saw;
 
         h.ViewModel.UndoCommand.Execute(null);
 
-        Assert.Equal(Waveform.Square, h.ViewModel.SelectedWaveform);
+        Assert.Equal(Waveform.Square, h.ViewModel.Editor!.Waveform);
         Assert.Equal(Waveform.Square, h.ViewModel.Song.Channels[0].Instrument.Waveform);
     }
 

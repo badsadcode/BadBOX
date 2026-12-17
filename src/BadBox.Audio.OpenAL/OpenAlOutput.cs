@@ -7,13 +7,13 @@ namespace BadBox.Audio.OpenAL;
 /// filled from the <see cref="ISampleSource"/>; OpenAL plays them back-to-back.
 /// </summary>
 /// <remarks>
-/// Latency is roughly BufferCount × BufferSamples / SampleRate (~46 ms with the defaults): short enough
+/// Latency is roughly BufferCount × BufferFrames / SampleRate (~46 ms with the defaults): short enough
 /// that note previews feel immediate, long enough to survive the pump thread waking up late.
 /// </remarks>
 public sealed unsafe class OpenAlOutput : IAudioOutput
 {
     private const int BufferCount = 4;
-    private const int BufferSamples = 512;
+    private const int BufferFrames = 512;
 
     private readonly ALContext _alc;
     private readonly AL _al;
@@ -105,8 +105,8 @@ public sealed unsafe class OpenAlOutput : IAudioOutput
 
     private void Pump()
     {
-        var floats = new float[BufferSamples];
-        var pcm = new short[BufferSamples];
+        var floats = new float[BufferFrames * 2]; // interleaved stereo
+        var pcm = new short[BufferFrames * 2];
         var one = new uint[1];
         var source = _sampleSource!;
 
@@ -144,7 +144,7 @@ public sealed unsafe class OpenAlOutput : IAudioOutput
         source.Read(floats);
         for (int i = 0; i < floats.Length; i++)
             pcm[i] = (short)(Math.Clamp(floats[i], -1f, 1f) * short.MaxValue);
-        _al.BufferData(buffer, BufferFormat.Mono16, pcm, SampleRate);
+        _al.BufferData(buffer, BufferFormat.Stereo16, pcm, SampleRate);
     }
 
     public void Dispose()

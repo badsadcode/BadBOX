@@ -6,9 +6,8 @@ namespace BadBox.Core;
 /// A bar's worth of notes for one channel. Channels reuse patterns across bars via <see cref="Channel.Sequence"/>.
 /// </summary>
 /// <remarks>
-/// Threading: the audio thread reads <see cref="Notes"/> while the UI edits it. The list is immutable and
-/// every edit swaps in a whole new list, so a reader always sees a complete, consistent snapshot.
-/// Only one thread (the UI) is expected to write.
+/// The note list is immutable and every edit swaps in a new list, which makes taking a snapshot for the
+/// audio thread free (see BadBox.Audio.SongSnapshot) and keeps undo simple.
 /// </remarks>
 public sealed class Pattern
 {
@@ -23,12 +22,12 @@ public sealed class Pattern
         return Notes.Length != before.Length;
     }
 
-    /// <summary>Returns the note that sounds at the given pitch and step, if any.</summary>
-    public Note? FindAt(int pitch, int step)
+    /// <summary>Returns the note that sounds at the given pitch and tick, if any.</summary>
+    public Note? FindAt(int pitch, int tick)
     {
         foreach (var note in Notes)
         {
-            if (note.Covers(pitch, step))
+            if (note.Covers(pitch, tick))
                 return note;
         }
         return null;
@@ -36,4 +35,6 @@ public sealed class Pattern
 
     /// <summary>Replaces <paramref name="oldNote"/> with <paramref name="newNote"/> in one swap.</summary>
     public void Replace(Note oldNote, Note newNote) => Notes = Notes.Replace(oldNote, newNote);
+
+    public Pattern Clone() => new() { Notes = Notes };
 }

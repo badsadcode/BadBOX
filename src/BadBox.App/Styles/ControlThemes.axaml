@@ -80,4 +80,49 @@
     </Style>
   </ControlTheme>
 
+  <!-- Slider: thin track filled with the accent colour up to a round thumb. -->
+  <ControlTheme x:Key="BBSliderTrackButton" TargetType="RepeatButton">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- Full-height transparent hit area so clicking near the line works; the visible line is 4 px. -->
+        <Panel Background="Transparent">
+          <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Background="{TemplateBinding Background}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="BBSliderThumb" TargetType="Thumb">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Ellipse Width="14" Height="14" Fill="{DynamicResource BB.Text.Primary}"
+                 Stroke="{DynamicResource BB.Panel.Background}" StrokeThickness="2" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Track Name="PART_Track" Orientation="Horizontal"
+               Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+               Value="{TemplateBinding Value, Mode=TwoWay}"
+               IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+          <Track.DecreaseButton>
+            <RepeatButton Name="PART_DecreaseButton" Theme="{StaticResource BBSliderTrackButton}"
+                          Background="{DynamicResource BB.Accent}" />
+          </Track.DecreaseButton>
+          <Track.IncreaseButton>
+            <RepeatButton Name="PART_IncreaseButton" Theme="{StaticResource BBSliderTrackButton}"
+                          Background="{DynamicResource BB.Control.Hover}" />
+          </Track.IncreaseButton>
+          <Thumb Theme="{StaticResource BBSliderThumb}" />
+        </Track>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
 </ResourceDictionary>

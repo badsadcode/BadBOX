@@ -19,14 +19,14 @@ internal sealed class Voice
     private ushort _lfsr = 0x7FFF;
     private float _noiseValue = 1f;
 
-    public Voice(Instrument instrument, int pitch, long lengthSamples, int sampleRate)
+    public Voice(InstrumentSettings instrument, int pitch, long lengthSamples, int sampleRate)
     {
         _waveform = instrument.Waveform;
-        _gain = (float)(instrument.Volume);
-        _envelope = new EnvelopeGenerator(instrument.Envelope, sampleRate);
+        _gain = (float)instrument.Volume;
+        _envelope = new EnvelopeGenerator(instrument, sampleRate);
         _samplesUntilRelease = Math.Max(1, lengthSamples);
 
-        double frequency = Pitch.ToFrequency(pitch);
+        double frequency = Pitch.ToFrequency(pitch) * Math.Pow(2, instrument.Detune / 1200.0);
         if (_waveform == Waveform.Noise)
             frequency *= NoiseClockMultiplier;
         _dt = frequency / sampleRate;

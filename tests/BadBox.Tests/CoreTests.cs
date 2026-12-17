@@ -72,6 +72,63 @@ public class CoreTests
     }
 
     [Fact]
+    public void Old_format_1_files_are_upgraded_to_ticks()
+    {
+        const string v1 = """
+            {
+              "formatVersion": 1, "name": "Old", "tempo": 100, "stepsPerBeat": 4, "beatsPerBar": 4, "barCount": 2,
+              "channels": [ {
+                "name": "Lead", "instrument": { "waveform": "pulse25", "volume": 0.5 },
+                "patterns": [ { "notes": [ { "pitch": 60, "start": 2, "length": 3 } ] } ],
+                "sequence": [ 1, 0 ]
+              } ]
+            }
+            """;
+
+        var song = SongSerializer.FromJson(v1);
+
+        Assert.Equal(Song.CurrentFormatVersion, song.FormatVersion);
+        Assert.Equal(new Note(60, 2 * 24, 3 * 24), song.Channels[0].Patterns[0].Notes[0]); // 24 ticks per sixteenth
+        Assert.Equal(4, song.GridPerBeat);
+        Assert.Equal((0, 2), (song.LoopStart, song.LoopLength));
+        Assert.Equal(Waveform.Pulse25, song.Channels[0].Instrument.Waveform);
+        Assert.Equal(0.8, song.Channels[0].Volume); // new in v2: default fader level
+    }
+
+    [Fact]
+    public void Normalize_keeps_the_loop_inside_the_song()
+    {
+        var song = new Song { BarCount = 4, LoopStart = 10, LoopLength = 10 };
+
+        song.Normalize();
+
+        Assert.Equal(3, song.LoopStart);
+        Assert.Equal(1, song.LoopLength);
+    }
+
+    [Fact]
+    public void Channel_clone_is_a_deep_copy()
+    {
+        var original = DemoSong.Create().Channels[0];
+
+        var copy = original.Clone();
+        copy.Patterns[0].Add(new Note(100, 0, 1));
+        copy.Instrument.Envelope.Attack = 9;
+        copy.Sequence[0] = 99;
+
+        Assert.NotEqual(original.Id, copy.Id);
+        Assert.DoesNotContain(new Note(100, 0, 1), original.Patterns[0].Notes);
+        Assert.NotEqual(9, original.Instrument.Envelope.Attack);
+        Assert.NotEqual(99, original.Sequence[0]);
+    }
+
+    [Fact]
+    public void Every_grid_choice_lands_on_whole_ticks()
+    {
+        Assert.All(Song.ValidGrids, grid => Assert.Equal(0, Song.TicksPerBeat % grid));
+    }
+
+    [Fact]
     public void Loading_a_song_from_the_future_fails_clearly()
     {
         var json = SongSerializer.ToJson(new Song { FormatVersion = Song.CurrentFormatVersion + 1 });
