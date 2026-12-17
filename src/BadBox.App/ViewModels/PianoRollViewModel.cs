@@ -83,6 +83,18 @@ public sealed partial class PianoRollViewModel(IRollHost host) : ObservableObjec
     /// <summary>Where paste and step input put notes, in view ticks; -1 when it's outside the view.</summary>
     public int CursorTick => ToView(_cursorSongTick) is var t && t >= 0 && t < ViewTicks ? t : -1;
 
+    /// <summary>The cursor as a position in the whole song (ticks from bar 1), visible or not.</summary>
+    public int CursorSongTick => _cursorSongTick;
+
+    /// <summary>Makes exactly these notes the selection (e.g. notes just inserted from humming).</summary>
+    public void Select(IEnumerable<(Pattern Pattern, Note Note, int Bar)> notes)
+    {
+        _selection.Clear();
+        foreach (var (pattern, note, bar) in notes)
+            _selection.TryAdd(new(pattern, note), bar);
+        Refresh();
+    }
+
     /// <summary>Playing position in view ticks, or -1.</summary>
     public int PlayheadTick { get; private set; } = -1;
 

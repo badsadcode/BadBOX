@@ -41,6 +41,48 @@ foreach (var theme in app.Themes.All)
     Console.WriteLine(path);
 }
 
+// The Hum to notes window with a synthetic hummed melody (vibrato, scoops, 25 cents sharp).
+{
+    app.Themes.Apply(app.Themes.All[0]);
+    var song = BadBox.Core.DemoSong.Create();
+    song.Key = 9;
+    song.Scale = BadBox.Core.ScaleType.Minor;
+    var hum = new HumViewModel(null, song, "Lead, from bar 1 (the cursor)");
+    int[] melody = [57, 60, 64, 62, 60, 59, 57, 64, 62, 60];
+    const int rate = 44100;
+    var samples = new float[(int)((0.2 + melody.Length * 0.35 + 0.3) * rate)];
+    double phase = 0;
+    for (int i = 0; i < samples.Length; i++)
+    {
+        double t = (double)i / rate;
+        int index = (int)((t - 0.2) / 0.35);
+        if (t < 0.2 || index >= melody.Length) continue;
+        double inNote = t - 0.2 - index * 0.35;
+        if (inNote > 0.3) continue;
+        double cents = 25 + 30 * Math.Sin(2 * Math.PI * 5.5 * t) * Math.Clamp((inNote - 0.1) / 0.1, 0, 1) - 80 * Math.Max(0, 1 - inNote / 0.06);
+        phase += 440 * Math.Pow(2, (melody[index] - 69 + cents / 100) / 12) / rate;
+        double envelope = Math.Min(1, Math.Min(inNote / 0.02, (0.3 - inNote) / 0.03));
+        samples[i] = (float)(0.3 * envelope * (Math.Sin(2 * Math.PI * phase) + 0.4 * Math.Sin(4 * Math.PI * phase) + 0.2 * Math.Sin(6 * Math.PI * phase)));
+    }
+    // Keep the UI thread running while the analysis finishes: blocking it would deadlock (the analysis
+    // continues on the UI thread when its background work is done).
+    var analysis = hum.AnalyseAsync(new BadBox.Audio.Transcription.MonoAudio(samples, rate), "the recording");
+    while (!analysis.IsCompleted)
+    {
+        Dispatcher.UIThread.RunJobs();
+        Thread.Sleep(10);
+    }
+    var window = new HumWindow { DataContext = hum };
+    window.Show();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    string path = Path.Combine(outputDir, "badbox-hum.png");
+    using (var frame = window.CaptureRenderedFrame())
+        frame?.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    window.Close();
+    Console.WriteLine(path);
+}
+
 // The export dialog, set to stems.
 {
     app.Themes.Apply(app.Themes.All[0]);

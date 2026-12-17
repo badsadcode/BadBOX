@@ -57,6 +57,10 @@ public sealed class FakeDialogs : IFileDialogs
     public MemoryStream? LastWritten { get; private set; }
 
     public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => Task.FromResult(ExportAnswer);
+
+    /// <summary>What the Hum window does in a test: given the window's view model, return "insert?".</summary>
+    public Func<BadBox.App.ViewModels.HumViewModel, Task<bool>>? HumWindow { get; set; }
+    public Task<bool> ShowHumToNotesAsync(BadBox.App.ViewModels.HumViewModel hum) => HumWindow?.Invoke(hum) ?? Task.FromResult(false);
     public Task<IExportFolder?> PickExportFolderAsync() => Task.FromResult<IExportFolder?>(ExportFolder);
 
     public Task<bool?> AskAsync(string title, string message, string yes, string no)
@@ -249,6 +253,7 @@ public sealed class AvaloniaFileDialogsForTest : IFileDialogs
     public Task<bool?> AskAsync(string title, string message, string yes, string no) => Real.AskAsync(title, message, yes, no);
     public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => Real.AskExportOptionsAsync(current);
     public Task<IExportFolder?> PickExportFolderAsync() => Real.PickExportFolderAsync();
+    public Task<bool> ShowHumToNotesAsync(BadBox.App.ViewModels.HumViewModel hum) => Real.ShowHumToNotesAsync(hum);
     public Task<Stream?> OpenReadAsync(FileKind kind, string? startFolder = null) => Real.OpenReadAsync(kind, startFolder);
     public Task<Stream?> OpenWriteAsync(FileKind kind, string suggestedName, string? startFolder = null) =>
         Real.OpenWriteAsync(kind, suggestedName, startFolder);

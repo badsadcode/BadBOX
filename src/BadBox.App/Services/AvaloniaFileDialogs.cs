@@ -15,7 +15,10 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
     {
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = kind switch { FileKind.Instrument => "Load instrument", FileKind.Midi => "Import MIDI file", _ => "Open song" },
+            Title = kind switch
+            {
+                FileKind.Instrument => "Load instrument", FileKind.Midi => "Import MIDI file", FileKind.Wav => "Load a recording", _ => "Open song",
+            },
             AllowMultiple = false,
             FileTypeFilter = [TypeFor(kind)],
             SuggestedStartLocation = await FolderAsync(startFolder),
@@ -76,6 +79,13 @@ public sealed class AvaloniaFileDialogs(TopLevel owner) : IFileDialogs
         if (owner is not Window window)
             return null;
         return await new Views.QuestionDialog(title, message, yes, no).ShowDialog<bool?>(window);
+    }
+
+    public async Task<bool> ShowHumToNotesAsync(ViewModels.HumViewModel hum)
+    {
+        if (owner is not Window window)
+            return false;
+        return await new Views.HumWindow { DataContext = hum }.ShowDialog<bool?>(window) == true;
     }
 
     public async Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current)

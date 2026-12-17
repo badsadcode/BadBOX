@@ -76,6 +76,9 @@ public interface IFileDialogs
     /// <summary>Asks for a folder to export stems into. Null if cancelled.</summary>
     Task<IExportFolder?> PickExportFolderAsync();
 
+    /// <summary>Shows the Hum to notes window. True if the user chose to insert the notes.</summary>
+    Task<bool> ShowHumToNotesAsync(ViewModels.HumViewModel hum);
+
     /// <summary>Asks whether to save the changes to a song before it's closed or replaced.</summary>
     Task<SaveChoice> AskToSaveChangesAsync(string songName);
 }

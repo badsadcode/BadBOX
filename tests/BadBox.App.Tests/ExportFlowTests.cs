@@ -101,6 +101,7 @@ public class ImportMidiTests
         public Task<ExportOptions?> AskExportOptionsAsync(ExportOptions current) => _rest.AskExportOptionsAsync(current);
         public Task<IExportFolder?> PickExportFolderAsync() => _rest.PickExportFolderAsync();
         public Task<SaveChoice> AskToSaveChangesAsync(string songName) => _rest.AskToSaveChangesAsync(songName);
+        public Task<bool> ShowHumToNotesAsync(BadBox.App.ViewModels.HumViewModel hum) => _rest.ShowHumToNotesAsync(hum);
     }
 
     [AvaloniaFact]

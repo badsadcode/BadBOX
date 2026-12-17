@@ -23,6 +23,7 @@
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveSongAsCommand}" />
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewEmptySongCommand}" />
     <KeyBinding Gesture="Ctrl+R" Command="{Binding ToggleRecordCommand}" />
+    <KeyBinding Gesture="Ctrl+H" Command="{Binding HumToNotesCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenSongCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportWavCommand}" />
   </Window.KeyBindings>
@@ -403,6 +404,10 @@
                 <TextBlock Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
                 <Button Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)">
                   <controls:Icon Kind="chevron-up" Width="14" Height="14" />
+                </Button>
+                <Button Command="{Binding HumToNotesCommand}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
+                        ToolTip.Tip="Hum to notes (Ctrl+H): turn humming, singing or whistling into notes in this channel">
+                  <TextBlock Text="Hum…" />
                 </Button>
                 <ToggleButton IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
                               ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step">

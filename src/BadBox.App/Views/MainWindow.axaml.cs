@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         ("Z S X D C … / Q 2 W 3 E …", "Play notes (two octaves)"),
         ("Page Up / Down", "Keyboard octave"),
         ("Ctrl+R", "Record on/off (records while playing)"),
+        ("Ctrl+H", "Hum to notes"),
         ("Click / Shift+click", "Select a note / add to selection"),
         ("Shift+drag", "Box-select notes"),
         ("Drag a note / its end", "Move / resize"),

@@ -716,6 +716,58 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
             NoteUp(key);
     }
 
+    // ---- Hum to notes ---------------------------------------------------------------------------
+
+    /// <summary>Opens the Hum to notes window and, if the user says so, inserts what it found.</summary>
+    [RelayCommand]
+    private async Task HumToNotes()
+    {
+        if (_dialogs is null || SelectedCell is not { } cell)
+            return;
+        int start = Roll.CursorSongTick;
+        var hum = new HumViewModel(_dialogs, Song,
+            $"{cell.Row.Name}, from bar {start / Song.TicksPerBar + 1} (the cursor)");
+        if (await _dialogs.ShowHumToNotesAsync(hum) && hum.Result is { } result)
+            InsertHummedNotes(cell.Row.Channel, result.Notes, start, hum.Quantize);
+    }
+
+    /// <summary>
+    /// Puts transcribed notes into a channel, starting at a song position: seconds become ticks at the song's
+    /// tempo, optionally snapped to the grid. One undo step; the new notes end up selected. Returns how many fit.
+    /// </summary>
+    public int InsertHummedNotes(Channel channel, IReadOnlyList<BadBox.Audio.Transcription.FoundNote> notes, int startTick, bool quantize)
+    {
+        int grid = Song.GridTicks;
+        var placed = new List<(Pattern, Note, int)>();
+        int firstBar = Math.Clamp(startTick / Song.TicksPerBar, 0, Song.BarCount - 1);
+        EditChannel(channel, firstBar, "Hum to notes", () =>
+        {
+            foreach (var found in notes)
+            {
+                int start = startTick + (int)Math.Round(found.Start / Song.SecondsPerTick);
+                int length = (int)Math.Round(found.Duration / Song.SecondsPerTick);
+                if (quantize)
+                {
+                    start = (int)Math.Round((double)start / grid) * grid;
+                    length = Math.Max(grid, (int)Math.Round((double)length / grid) * grid);
+                }
+                if (start >= Song.TotalTicks)
+                    break; // past the end of the song
+                int bar = start / Song.TicksPerBar;
+                var note = new Note(found.Pitch, start - bar * Song.TicksPerBar, Math.Max(1, length), found.Velocity);
+                var pattern = EnsurePattern(channel, bar);
+                pattern.Add(note);
+                placed.Add((pattern, note, bar));
+            }
+        });
+        Roll.Select(placed);
+        int skipped = notes.Count - placed.Count;
+        StatusText = $"Inserted {placed.Count} hummed notes into {channel.Name}."
+            + (skipped > 0 ? $" {skipped} didn't fit before the end of the song (add bars and hum again)." : "")
+            + " Undo (Ctrl+Z) removes them all.";
+        return placed.Count;
+    }
+
     // ---- Recording -------------------------------------------------------------------------------
 
     private sealed record HeldNote(Channel Channel, int Pitch, double Velocity, int StartTick);
