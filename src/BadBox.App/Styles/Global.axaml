@@ -1,0 +1,94 @@
+<!--
+  App-wide styles for controls we keep from the Fluent theme (combo boxes, number boxes, text boxes,
+  menus): our colours and fonts on top of their templates. Loaded after the Fluent theme in App.axaml.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:BadBox.App.Controls">
+
+  <!-- Recessed fields with monospaced text. -->
+  <Style Selector="ComboBox, NumericUpDown, TextBox">
+    <Setter Property="Background" Value="{DynamicResource BB.Inset.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BB.Inset.Border}" />
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="ComboBox, NumericUpDown">
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Section labels: small monospaced capitals ("TRANSPORT", "KEY / SCALE"). -->
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="1.5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <!-- Numbers and readouts. -->
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+  </Style>
+
+  <!-- The menu bar: monospaced capitals in the label colour; the drop-down menus stay normal text. -->
+  <Style Selector="Menu > MenuItem">
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="1.5" />
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="Menu > MenuItem MenuItem">
+    <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="LetterSpacing" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="Padding" Value="11,6" />
+  </Style>
+
+  <!-- The song name in the title bar. -->
+  <Style Selector="TextBox.songName">
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="2.5" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- A parameter's value (next to a slider, under a knob). -->
+  <Style Selector="TextBlock.value">
+    <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|ParamValueBox.knobValue TextBlock.value">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Sliders and knobs. -->
+  <Style Selector="controls|ValueSlider">
+    <Setter Property="TrackBrush" Value="{DynamicResource BB.Inset.Border}" />
+    <Setter Property="FillBrush" Value="{DynamicResource BB.Accent}" />
+    <Setter Property="ThumbBrush" Value="{DynamicResource BB.Text.Primary}" />
+    <Setter Property="ThumbBorderBrush" Value="{DynamicResource BB.Panel.Background}" />
+  </Style>
+  <Style Selector="controls|Knob">
+    <Setter Property="TrackBrush" Value="{DynamicResource BB.Text.Secondary}" />
+    <Setter Property="FillBrush" Value="{DynamicResource BB.Accent}" />
+    <Setter Property="ThumbBrush" Value="{DynamicResource BB.Button.Background}" />
+    <Setter Property="ThumbBorderBrush" Value="{DynamicResource BB.Button.Edge}" />
+    <Setter Property="PointerBrush" Value="{DynamicResource BB.Led.On}" />
+  </Style>
+  <Style Selector="controls|ValueSlider:disabled, controls|Knob:disabled">
+    <Setter Property="Opacity" Value="0.35" />
+  </Style>
+</Styles>

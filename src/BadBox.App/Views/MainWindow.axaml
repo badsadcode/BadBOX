@@ -9,7 +9,10 @@
         x:DataType="vm:MainViewModel"
         Icon="/Assets/badbox.ico"
         Title="{Binding WindowTitle}"
-        Width="1360" Height="880" MinWidth="1080" MinHeight="680"
+        Width="1360" Height="880" MinWidth="1240" MinHeight="700"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="BorderOnly"
         Background="{DynamicResource BB.Window.Background}"
         Foreground="{DynamicResource BB.Text.Primary}">
 
@@ -29,25 +32,12 @@
   </Window.KeyBindings>
 
   <Window.Styles>
-    <Style Selector="TextBlock.label">
-      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="LetterSpacing" Value="1.5" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
     <Style Selector="TextBlock.section">
       <Setter Property="Margin" Value="0,7,0,1" />
     </Style>
     <Style Selector="TextBlock.hint">
       <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.value">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextAlignment" Value="Right" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.param">
@@ -70,26 +60,9 @@
     <Style Selector="TextBlock.barNumber.playing">
       <Setter Property="Foreground" Value="{DynamicResource BB.Playhead}" />
     </Style>
-    <Style Selector="Button.cell.inRange /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.cell.inRange /template/ Border#PART_Border">
       <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
     </Style>
-    <Style Selector="controls|ValueSlider">
-      <Setter Property="TrackBrush" Value="{DynamicResource BB.Control.Hover}" />
-      <Setter Property="FillBrush" Value="{DynamicResource BB.Accent}" />
-      <Setter Property="ThumbBrush" Value="{DynamicResource BB.Text.Primary}" />
-      <Setter Property="ThumbBorderBrush" Value="{DynamicResource BB.Panel.Background}" />
-    </Style>
-    <Style Selector="controls|ValueSlider:disabled">
-      <Setter Property="Opacity" Value="0.35" />
-    </Style>
-    <!-- Record: the universal red dot; when recording, the button lights up like other active toggles. -->
-    <Style Selector="ToggleButton#RecordButton Ellipse">
-      <Setter Property="Fill" Value="#FF4D5E" />
-    </Style>
-    <Style Selector="ToggleButton#RecordButton:checked Ellipse">
-      <Setter Property="Fill" Value="{DynamicResource BB.Accent.Foreground}" />
-    </Style>
-
     <!-- An icon followed by a label, inside a button. -->
     <Style Selector="StackPanel.iconText">
       <Setter Property="Orientation" Value="Horizontal" />
@@ -102,19 +75,11 @@
       <Setter Property="Spacing" Value="3" />
       <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
-    <Style Selector="ComboBox, NumericUpDown, TextBox">
-      <Setter Property="Background" Value="{DynamicResource BB.Control.Background}" />
-      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
-    </Style>
     <Style Selector="TextBox.bare">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBox.songName">
-      <Setter Property="FontSize" Value="15" />
     </Style>
     <Style Selector="TextBox.channelName">
       <Setter Property="FontSize" Value="13" />
@@ -129,104 +94,244 @@
     </Style>
   </Window.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+  <!-- The chassis: a rounded frame with a screw in each corner, holding everything. -->
+  <Border Name="Chassis" Margin="4" CornerRadius="10" BorderThickness="1" ClipToBounds="False"
+          BorderBrush="{DynamicResource BB.Chassis.Border}" Background="{DynamicResource BB.Window.Background}">
+  <Panel>
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
-    <!-- ===== Top bar: logo, transport, tempo, master volume, song name, history, files, theme ===== -->
-    <Border Grid.Row="0" Background="{DynamicResource BB.Panel.Background}"
-            BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,0,0,1" Padding="16,7">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+    <!-- ===== Title bar: logo, menus, song name, theme, window buttons ===== -->
+    <Grid Grid.Row="0" Name="TitleBar" Height="44" Margin="14,4,8,0" ColumnDefinitions="Auto,Auto,*,Auto,*,Auto,Auto">
+      <!-- Empty areas of the title bar move the window (and double-click maximises). -->
+      <Border Grid.ColumnSpan="7" Name="TitleDragArea" Background="Transparent" />
 
-        <controls:Logo VerticalAlignment="Center" Accent="{DynamicResource BB.Accent}"
-                       Foreground="{DynamicResource BB.Text.Primary}" />
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Border Width="30" Height="30" CornerRadius="6" BorderThickness="1.5" BorderBrush="{DynamicResource BB.Accent}"
+                Background="{DynamicResource BB.Inset.Background}">
+          <controls:Icon Kind="wave-pulse25" Width="18" Height="18" Foreground="{DynamicResource BB.Accent}" />
+        </Border>
+        <controls:Logo VerticalAlignment="Center" Accent="{DynamicResource BB.Accent}" Foreground="{DynamicResource BB.Accent}" />
+        <TextBlock Classes="label" Text="PULSE DECK" Foreground="{DynamicResource BB.Led.On}" Margin="4,3,0,0" />
+      </StackPanel>
 
-        <Button Grid.Column="1" Classes="accent" Margin="20,0,0,0" Width="38" Height="38"
-                CornerRadius="19" Padding="0" Command="{Binding TogglePlayCommand}"
-                ToolTip.Tip="Play / Stop (Space). Plays the loop.">
-          <Panel>
-            <controls:Icon Kind="play" Width="20" Height="20" IsVisible="{Binding !IsPlaying}" />
-            <controls:Icon Kind="stop" Width="20" Height="20" IsVisible="{Binding IsPlaying}" />
-          </Panel>
+      <Menu Grid.Column="1" Name="MainMenu" Margin="36,0,0,0" VerticalAlignment="Center">
+        <MenuItem Header="FILE">
+          <MenuItem Header="New empty song" Command="{Binding NewEmptySongCommand}" InputGesture="Ctrl+N" />
+          <MenuItem Header="New demo song" Command="{Binding NewDemoSongCommand}" />
+          <Separator />
+          <MenuItem Header="Open…" Command="{Binding OpenSongCommand}" InputGesture="Ctrl+O" />
+          <MenuItem Name="RecentMenu" Header="Open recent">
+            <MenuItem Header="No recent songs yet" IsEnabled="False" />
+          </MenuItem>
+          <MenuItem Header="Import MIDI file…" Command="{Binding ImportMidiCommand}" />
+          <Separator />
+          <MenuItem Header="Save" Command="{Binding SaveSongCommand}" InputGesture="Ctrl+S" />
+          <MenuItem Header="Save as…" Command="{Binding SaveSongAsCommand}" InputGesture="Ctrl+Shift+S" />
+          <MenuItem Header="Export…" Command="{Binding ExportWavCommand}" InputGesture="Ctrl+E" />
+          <Separator />
+          <MenuItem Name="ExitMenuItem" Header="Exit" />
+        </MenuItem>
+        <MenuItem Header="EDIT">
+          <MenuItem Header="{Binding UndoTip}" Command="{Binding UndoCommand}" />
+          <MenuItem Header="{Binding RedoTip}" Command="{Binding RedoCommand}" />
+          <Separator />
+          <MenuItem Name="CutMenuItem" Header="Cut" InputGesture="Ctrl+X" />
+          <MenuItem Name="CopyMenuItem" Header="Copy" InputGesture="Ctrl+C" />
+          <MenuItem Name="PasteMenuItem" Header="Paste" InputGesture="Ctrl+V" />
+          <MenuItem Name="DuplicateMenuItem" Header="Duplicate" InputGesture="Ctrl+D" />
+          <MenuItem Name="DeleteMenuItem" Header="Delete" InputGesture="Delete" />
+          <MenuItem Name="SelectAllMenuItem" Header="Select all" InputGesture="Ctrl+A" />
+          <Separator />
+          <MenuItem Header="Add channel" Command="{Binding AddChannelCommand}" />
+          <MenuItem Header="Loop the whole song" Command="{Binding LoopWholeSongCommand}" />
+        </MenuItem>
+        <MenuItem Header="VIEW">
+          <MenuItem Name="ThemeMenu" Header="Theme" />
+        </MenuItem>
+        <MenuItem Header="?">
+          <MenuItem Name="ShortcutsMenuItem" Header="Keyboard shortcuts…" />
+          <MenuItem Name="AboutMenuItem" Header="About BadBox…" />
+        </MenuItem>
+      </Menu>
+
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBox Classes="bare songName" Text="{Binding SongName}" MinWidth="60" MaxWidth="320"
+                 PlaceholderText="Song name" ToolTip.Tip="Song name (click to rename)" />
+        <Ellipse Width="7" Height="7" Fill="{DynamicResource BB.Accent}" IsVisible="{Binding HasUnsavedChanges}"
+                 ToolTip.Tip="Unsaved changes" />
+      </StackPanel>
+
+      <Button Grid.Column="5" Name="ThemeButton" Classes="flat" Padding="10,4" Margin="0,0,14,0" VerticalAlignment="Center"
+              Foreground="{DynamicResource BB.Text.Secondary}" ToolTip.Tip="Theme"
+              Content="{Binding SelectedTheme, Converter={x:Static controls:UpperCase.Instance}}" />
+
+      <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <StackPanel.Styles>
+          <Style Selector="Button.window">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="0" />
+          </Style>
+          <Style Selector="Button.window Path">
+            <Setter Property="Stroke" Value="{DynamicResource BB.Text.Secondary}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+          </Style>
+          <Style Selector="Button#CloseWindowButton:pointerover /template/ Border#PART_Border">
+            <Setter Property="Background" Value="#E0484D" />
+          </Style>
+        </StackPanel.Styles>
+        <Button Name="MinimizeButton" Classes="flat window" ToolTip.Tip="Minimise">
+          <Path Data="M 0,0 L 11,0" />
         </Button>
+        <Button Name="MaximizeButton" Classes="flat window" ToolTip.Tip="Maximise / restore">
+          <Path Data="M 0,0 L 10,0 L 10,10 L 0,10 Z" />
+        </Button>
+        <Button Name="CloseWindowButton" Classes="flat window" ToolTip.Tip="Close">
+          <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+        </Button>
+      </StackPanel>
+    </Grid>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
-          <ToggleButton Name="RecordButton" IsChecked="{Binding IsRecording}" Width="34" Height="34" CornerRadius="17" Padding="0"
-                        Margin="0,0,8,0" ToolTip.Tip="Record (Ctrl+R): while the song plays, notes you play are written into the selected channel">
-            <Ellipse Width="12" Height="12" />
-          </ToggleButton>
-          <ToggleButton IsChecked="{Binding Metronome}" Padding="8,4" FontSize="12" Margin="0,0,8,0"
-                        ToolTip.Tip="Metronome: a click on every beat while playing (never in exports)">
-            <TextBlock Text="Click" />
-          </ToggleButton>
-          <TextBlock Classes="label" Text="BPM" />
-          <NumericUpDown Value="{Binding Tempo}" Minimum="20" Maximum="999" Increment="1"
-                         FormatString="0" Width="118" />
-        </StackPanel>
+    <!-- ===== Deck: transport, performance, song display, master ===== -->
+    <Border Grid.Row="1" Margin="14,6,14,0" Padding="0,0,0,12" BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,1,0,1">
+      <Border.Styles>
+        <Style Selector="TextBlock.group">
+          <Setter Property="Margin" Value="0,10,0,6" />
+        </Style>
+        <Style Selector="Button.deck, ToggleButton.deck">
+          <Setter Property="Height" Value="46" />
+          <Setter Property="MinWidth" Value="52" />
+          <Setter Property="Padding" Value="14,0" />
+        </Style>
+        <Style Selector="Ellipse.led">
+          <Setter Property="Width" Value="6" />
+          <Setter Property="Height" Value="6" />
+          <Setter Property="Margin" Value="0,7,0,0" />
+          <Setter Property="HorizontalAlignment" Value="Center" />
+          <Setter Property="Fill" Value="{DynamicResource BB.Led.Off}" />
+        </Style>
+        <Style Selector="Ellipse.led.on">
+          <Setter Property="Fill" Value="{DynamicResource BB.Led.On}" />
+        </Style>
+        <Style Selector="Ellipse.led.rec">
+          <Setter Property="Fill" Value="{DynamicResource BB.Record}" />
+        </Style>
+        <!-- Record: red label; when recording the whole button glows red. -->
+        <Style Selector="ToggleButton#RecordButton">
+          <Setter Property="Foreground" Value="{DynamicResource BB.Record}" />
+        </Style>
+        <Style Selector="ToggleButton#RecordButton:checked">
+          <Setter Property="Foreground" Value="{DynamicResource BB.Accent.Foreground}" />
+        </Style>
+        <Style Selector="ToggleButton#RecordButton:checked /template/ Border#PART_Border">
+          <Setter Property="Background" Value="{DynamicResource BB.Record}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource BB.Record}" />
+        </Style>
+      </Border.Styles>
 
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="14,0,0,0" VerticalAlignment="Center">
-          <TextBlock Classes="label" Text="VOL" />
-          <controls:ValueSlider Value="{Binding MasterVolume}" Width="80" ToolTip.Tip="Master volume (Shift+drag: fine)" />
-        </StackPanel>
-
-        <TextBox Grid.Column="4" Classes="bare songName" Text="{Binding SongName}" Margin="12,0"
-                 MaxWidth="320" HorizontalAlignment="Left" PlaceholderText="Song name" />
-
-        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button Width="34" Padding="0" ToolTip.Tip="Keyboard shortcuts">
-            <controls:Icon Kind="help" />
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedRight">
-                <Grid ColumnDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="16" Margin="6" Name="ShortcutList" />
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-          <Button Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}" Width="34" Padding="0">
-            <controls:Icon Kind="undo" />
-          </Button>
-          <Button Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}" Width="34" Padding="0" Margin="0,0,12,0">
-            <controls:Icon Kind="redo" />
-          </Button>
-          <Button ToolTip.Tip="Start a new song (Ctrl+N). Undo brings the old one back.">
-            <StackPanel Classes="iconText"><controls:Icon Kind="new" /><TextBlock Text="New" /></StackPanel>
-            <Button.Flyout>
-              <MenuFlyout>
-                <MenuItem Header="Empty song (lead, bass, drums ready)" Command="{Binding NewEmptySongCommand}" InputGesture="Ctrl+N" />
-                <MenuItem Header="Demo song" Command="{Binding NewDemoSongCommand}" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Command="{Binding OpenSongCommand}" CornerRadius="6,0,0,6" ToolTip.Tip="Open a song (Ctrl+O)">
-              <StackPanel Classes="iconText"><controls:Icon Kind="open" /><TextBlock Text="Open" /></StackPanel>
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <!-- TRANSPORT -->
+        <StackPanel>
+          <TextBlock Classes="label group" Text="TRANSPORT" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent deck" Width="60" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Play / pause (Space)">
+              <Panel>
+                <controls:Icon Kind="play" Width="20" Height="20" IsVisible="{Binding !IsPlaying}" />
+                <controls:Icon Kind="stop" Width="20" Height="20" IsVisible="{Binding IsPlaying}" />
+              </Panel>
             </Button>
-            <Button Name="RecentButton" Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Recent songs, import MIDI">
-              <controls:Icon Kind="chevron-down" Width="14" Height="14" />
+            <Button Classes="deck" Width="56" Command="{Binding StopCommand}" ToolTip.Tip="Stop">
+              <Rectangle Width="12" Height="12" Fill="{DynamicResource BB.Text.Primary}" />
             </Button>
+            <StackPanel Margin="8,0,0,0">
+              <ToggleButton Name="RecordButton" Classes="deck" Content="REC" IsChecked="{Binding IsRecording}"
+                            ToolTip.Tip="Record (Ctrl+R): while the song plays, notes you play are written into the selected channel" />
+              <Ellipse Classes="led" Classes.rec="{Binding IsRecording}" />
+            </StackPanel>
+            <StackPanel>
+              <ToggleButton Name="LoopButton" Classes="deck" Content="LOOP" IsChecked="{Binding LoopPlayback}"
+                            ToolTip.Tip="On: Play repeats the loop (drag across bar numbers to set it). Off: the whole song plays once." />
+              <Ellipse Classes="led" Classes.on="{Binding LoopPlayback}" />
+            </StackPanel>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Command="{Binding SaveSongCommand}" CornerRadius="6,0,0,6"
-                    ToolTip.Tip="Save (Ctrl+S). The first time it asks where.">
-              <StackPanel Classes="iconText"><controls:Icon Kind="save" /><TextBlock Text="Save" /></StackPanel>
+        </StackPanel>
+
+        <!-- PERFORMANCE -->
+        <StackPanel Grid.Column="1" Margin="22,0,0,0">
+          <TextBlock Classes="label group" Text="PERFORMANCE" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="deck" Command="{Binding HumToNotesCommand}"
+                    ToolTip.Tip="Hum to notes (Ctrl+H): turn humming, singing or whistling into notes in this channel">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Ellipse Width="7" Height="7" Fill="{DynamicResource BB.Accent}" VerticalAlignment="Center" />
+                <TextBlock Text="HUM TO NOTES" VerticalAlignment="Center" />
+              </StackPanel>
             </Button>
-            <Button Width="24" Padding="0" CornerRadius="0,6,6,0" ToolTip.Tip="Save as…">
-              <controls:Icon Kind="chevron-down" Width="14" Height="14" />
+            <ToggleButton Classes="deck" Content="CLICK" IsChecked="{Binding Metronome}"
+                          ToolTip.Tip="Metronome: a click on every beat while playing (never in exports)" />
+            <ToggleButton Classes="deck" Content="COUNT-IN" IsChecked="{Binding CountIn}"
+                          ToolTip.Tip="One bar of clicks before recording or humming along starts" />
+            <ToggleButton Classes="deck" Content="QUANTIZE" IsChecked="{Binding Quantize}"
+                          ToolTip.Tip="Recorded notes snap to the grid" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- SONG -->
+        <StackPanel Grid.Column="2" Margin="22,0,0,0">
+          <TextBlock Classes="label group" Text="SONG" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Name="SongDisplay" Height="46" Padding="14,3" CornerRadius="5" BorderThickness="1"
+                    Background="{DynamicResource BB.Lcd.Background}" BorderBrush="{DynamicResource BB.Inset.Border}"
+                    BoxShadow="inset 0 2 6 0 #70000000">
+              <StackPanel Orientation="Horizontal" Spacing="28" VerticalAlignment="Center">
+                <controls:LcdField Label="POSITION" Text="{Binding PositionText}" Width="104"
+                                   ToolTip.Tip="Bar and beat of the playhead" />
+                <controls:LcdField Name="BpmField" Label="BPM" IsEditable="True" Value="{Binding Bpm}" Minimum="20" Maximum="999"
+                                   Width="58" ToolTip.Tip="Tempo: drag up/down, mouse wheel (Shift: ×10), or double-click to type" />
+                <controls:LcdField Name="BeatsField" Label="BEATS" IsEditable="True" Value="{Binding Beats}" Minimum="1" Maximum="16"
+                                   Format="00" Width="44" ToolTip.Tip="Beats per bar: drag up/down, mouse wheel, or double-click to type" />
+              </StackPanel>
+            </Border>
+            <Button Name="BarsButton" Classes="deck" ToolTip.Tip="Song length">
+              <TextBlock Text="{Binding BarCount, StringFormat='{}{0} BARS'}" />
               <Button.Flyout>
-                <MenuFlyout>
-                  <MenuItem Header="Save as…" Command="{Binding SaveSongAsCommand}" InputGesture="Ctrl+Shift+S" />
-                </MenuFlyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <StackPanel Spacing="8" Margin="4">
+                    <TextBlock Classes="label" Text="SONG LENGTH (BARS)" />
+                    <NumericUpDown Value="{Binding BarCount}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="140" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap" MaxWidth="220"
+                               Text="Right-click a bar in the sequence to insert or delete one in the middle." />
+                  </StackPanel>
+                </Flyout>
               </Button.Flyout>
             </Button>
+            <Button Classes="deck" Command="{Binding ExportWavCommand}" ToolTip.Tip="Export as WAV (whole song or stems) or MIDI (Ctrl+E)">
+              <StackPanel Classes="iconText"><controls:Icon Kind="export" Width="14" Height="14" /><TextBlock Text="EXPORT" /></StackPanel>
+            </Button>
           </StackPanel>
-          <Button Command="{Binding ExportWavCommand}" ToolTip.Tip="Export as WAV (whole song or stems) or MIDI (Ctrl+E)">
-            <StackPanel Classes="iconText"><controls:Icon Kind="export" /><TextBlock Text="Export" /></StackPanel>
+        </StackPanel>
+
+        <!-- MASTER -->
+        <StackPanel Grid.Column="4" Margin="0,0,0,0">
+          <TextBlock Classes="label group" Text="MASTER" HorizontalAlignment="Center" />
+          <controls:Knob Name="MasterKnob" Value="{Binding MasterVolume}" Width="52" Height="52" Margin="0,-4,0,0"
+                         ToolTip.Tip="Master volume: drag up/down (Shift: fine), mouse wheel, double-click to reset" />
+          <TextBlock Classes="label" Text="MASTER VOL" HorizontalAlignment="Center" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="5" Name="ShortcutHints" Margin="20,30,0,0" Spacing="6" VerticalAlignment="Top">
+          <TextBlock Classes="label" Text="CTRL+H  HUM" Opacity="0.7" />
+          <TextBlock Classes="label" Text="CTRL+R  REC" Opacity="0.7" />
+          <Button Classes="flat" Padding="0" HorizontalAlignment="Left" Name="MoreShortcutsButton"
+                  Foreground="{DynamicResource BB.Text.Secondary}" ToolTip.Tip="All keyboard shortcuts">
+            <TextBlock Classes="label" Text="MORE…" Opacity="0.7" />
           </Button>
-          <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"
-                    Width="148" Margin="8,0,0,0" ToolTip.Tip="Theme" />
         </StackPanel>
       </Grid>
     </Border>
 
     <!-- ===== Sequence: which pattern each channel plays in each bar ===== -->
-    <Border Grid.Row="1" Classes="panel" Margin="12,10,12,6" Padding="12,6,12,4">
+    <Border Grid.Row="2" Classes="panel" Margin="14,10,14,6" Padding="12,6,12,4">
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="SEQUENCE" />
@@ -350,7 +455,7 @@
     </Border>
 
     <!-- ===== Pattern editor header ===== -->
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="16,2,12,6">
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="18,2,14,6">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Ellipse Width="12" Height="12" Fill="{Binding SelectedChannelBrush}" />
         <TextBlock Text="{Binding SelectionTitle}" FontSize="15" FontWeight="Bold" />
@@ -375,7 +480,7 @@
     </Grid>
 
     <!-- ===== Piano roll + instrument panel ===== -->
-    <Grid Grid.Row="3" ColumnDefinitions="*,310" Margin="12,0,12,6">
+    <Grid Grid.Row="4" ColumnDefinitions="*,310" Margin="14,0,14,6">
       <Border Classes="panel" ClipToBounds="True">
         <DockPanel>
           <controls:RollRuler DockPanel.Dock="Top" Model="{Binding Roll}"
@@ -393,10 +498,6 @@
                           Width="160" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
                 <ComboBox Name="MidiDeviceBox" ItemsSource="{Binding MidiDevices}" SelectedItem="{Binding SelectedMidiDevice}"
                           Width="170" Margin="10,0,0,0" ToolTip.Tip="Play (and record) with a MIDI keyboard" />
-                <ToggleButton IsChecked="{Binding Quantize}" Content="Quantize" Padding="10,4" FontSize="12"
-                              ToolTip.Tip="Recorded notes snap to the grid" />
-                <ToggleButton IsChecked="{Binding CountIn}" Content="Count-in" Padding="10,4" FontSize="12"
-                              ToolTip.Tip="One bar of clicks before recording or humming along starts" />
               </StackPanel>
               <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
@@ -410,10 +511,6 @@
                 <TextBlock Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
                 <Button Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)">
                   <controls:Icon Kind="chevron-up" Width="14" Height="14" />
-                </Button>
-                <Button Command="{Binding HumToNotesCommand}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
-                        ToolTip.Tip="Hum to notes (Ctrl+H): turn humming, singing or whistling into notes in this channel">
-                  <TextBlock Text="Hum…" />
                 </Button>
                 <ToggleButton IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
                               ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step">
@@ -680,13 +777,47 @@
     </Grid>
 
     <!-- ===== Status bar ===== -->
-    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="16,0,16,6">
-      <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
-        <TextBlock Text="{Binding AutosaveStatus}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12"
-                   ToolTip.Tip="Unsaved work is copied every 30 seconds and offered back if BadBox closes unexpectedly" />
-        <TextBlock Text="{Binding AudioOutputName}" Foreground="{DynamicResource BB.Text.Secondary}" FontSize="12" />
+    <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="18,2,18,8" Height="22">
+      <Grid.Styles>
+        <Style Selector="TextBlock.status">
+          <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+          <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+          <Setter Property="FontSize" Value="11" />
+          <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+      </Grid.Styles>
+      <StackPanel Orientation="Horizontal" Spacing="7" ToolTip.Tip="{Binding AudioOutputName}">
+        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource BB.Led.Off}" />
+        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="-14,0,0,0"
+                 Fill="{DynamicResource BB.Channel1}" IsVisible="{Binding HasAudioDevice}" />
+        <TextBlock Classes="label" Text="AUDIO READY" Foreground="{DynamicResource BB.Channel1}" IsVisible="{Binding HasAudioDevice}" />
+        <TextBlock Classes="label" Text="NO AUDIO DEVICE" IsVisible="{Binding !HasAudioDevice}" />
       </StackPanel>
+      <TextBlock Grid.Column="1" Classes="status" Margin="24,0" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"
+                 ToolTip.Tip="{Binding StatusText}" />
+      <TextBlock Grid.Column="2" Classes="status" Margin="0,0,24,0" Text="{Binding FileLabel}" />
+      <TextBlock Grid.Column="3" Classes="status" Margin="0,0,24,0" Text="{Binding AutosaveStatus}"
+                 ToolTip.Tip="Unsaved work is copied every 30 seconds and offered back if BadBox closes unexpectedly" />
+      <TextBlock Grid.Column="4" Classes="label" Text="BAD IDEAS WORKS / CHIPS, PATTERNS &amp; NOISE" Opacity="0.7" />
     </Grid>
   </Grid>
+
+  <!-- Corner screws (decoration). -->
+  <Panel IsHitTestVisible="False">
+    <Panel.Styles>
+      <Style Selector="Ellipse.screw">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="9" />
+        <Setter Property="Fill" Value="{DynamicResource BB.Button.Background}" />
+        <Setter Property="Stroke" Value="{DynamicResource BB.Chassis.Border}" />
+        <Setter Property="StrokeThickness" Value="1" />
+      </Style>
+    </Panel.Styles>
+    <Ellipse Classes="screw" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5" />
+    <Ellipse Classes="screw" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" />
+    <Ellipse Classes="screw" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5" />
+    <Ellipse Classes="screw" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="5" />
+  </Panel>
+  </Panel>
+  </Border>
 </Window>

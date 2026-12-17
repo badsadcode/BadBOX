@@ -73,7 +73,10 @@ public sealed class Sequencer : ISampleSource
     public int TicksPerBar => Volatile.Read(ref _song).TicksPerBar;
 
     /// <summary>True once a non-looping song has passed its end and every note and effect tail has died away.</summary>
-    public bool IsFinished => !Loop && _tick >= _song.TotalTicks && _channels.All(c => c.IsIdle);
+    public bool IsFinished => HasReachedEnd && _channels.All(c => c.IsIdle);
+
+    /// <summary>Played once (no loop) and past the last tick; ringing notes and effects may still be fading out.</summary>
+    public bool HasReachedEnd => !Loop && _countInLeft == 0 && Interlocked.Read(ref _tick) >= _song.TotalTicks;
 
     /// <summary>Hands over an edited song. Safe to call from any thread; heard from the next block.</summary>
     public void Update(SongSnapshot song) => Interlocked.Exchange(ref _pending, song);

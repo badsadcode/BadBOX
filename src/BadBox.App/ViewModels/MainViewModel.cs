@@ -84,6 +84,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     public ObservableCollection<BarHeaderViewModel> Bars { get; } = [];
     public IReadOnlyList<ThemeInfo> Themes => _themes.All;
     public string AudioOutputName => _engine.OutputName;
+    public bool HasAudioDevice => _engine.HasDevice;
 
     public IReadOnlyList<GridOption> GridOptions { get; } =
     [
@@ -204,6 +205,21 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         Song.Tempo = bpm;
         OnPropertyChanged(nameof(Tempo));
+        OnPropertyChanged(nameof(Bpm));
+    }
+
+    /// <summary><see cref="Tempo"/> as a plain number, for the song display.</summary>
+    public double Bpm
+    {
+        get => Song.Tempo;
+        set => Tempo = (decimal)value;
+    }
+
+    /// <summary><see cref="BeatsPerBar"/> as a plain number, for the song display.</summary>
+    public double Beats
+    {
+        get => Song.BeatsPerBar;
+        set => BeatsPerBar = (decimal)value;
     }
 
     public double MasterVolume
@@ -309,6 +325,8 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         foreach (var header in Bars)
             header.IsInLoop = header.Bar >= Song.LoopStart && header.Bar < Song.LoopEnd;
         OnPropertyChanged(nameof(LoopLabel));
+        if (!IsPlaying)
+            ShowStartPosition();
     }
 
     // ---- Channels -----------------------------------------------------------------------------
@@ -405,6 +423,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
         OnPropertyChanged(nameof(BarCount));
         OnPropertyChanged(nameof(BeatsPerBar));
+        OnPropertyChanged(nameof(Beats));
         OnPropertyChanged(nameof(TicksPerBar));
         OnPropertyChanged(nameof(CanAddChannel));
         AddChannelCommand.NotifyCanExecuteChanged();
@@ -1136,6 +1155,36 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
     // ---- Transport ----------------------------------------------------------------------------
 
+    /// <summary>On: playing repeats the loop region. Off: the whole song plays once from bar 1, then stops.</summary>
+    [ObservableProperty] public partial bool LoopPlayback { get; set; } = true;
+
+    partial void OnLoopPlaybackChanged(bool value)
+    {
+        StatusText = value ? "Loop on: Play repeats the loop (drag across the bar numbers to change it)."
+                           : "Loop off: Play plays the whole song once, from bar 1.";
+        if (!IsPlaying)
+            ShowStartPosition();
+    }
+
+    /// <summary>Where the song is, as bar.beat ("005.02"): the playhead while playing, else where Play starts.</summary>
+    [ObservableProperty] public partial string PositionText { get; private set; } = "001.01";
+
+    private void ShowPosition(int tick)
+    {
+        int ticksPerBar = Math.Max(1, Song.TicksPerBar);
+        int bar = tick / ticksPerBar;
+        int beat = tick % ticksPerBar / Song.TicksPerBeat;
+        PositionText = $"{bar + 1:000}.{beat + 1:00}";
+    }
+
+    private void ShowStartPosition() => ShowPosition(LoopPlayback ? Song.LoopStart * Song.TicksPerBar : 0);
+
+    partial void OnIsPlayingChanged(bool value)
+    {
+        if (!value)
+            ShowStartPosition();
+    }
+
     [RelayCommand]
     private void TogglePlay()
     {
@@ -1151,7 +1200,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         else
         {
             _takeId++; // each run of the song is its own take (its own undo step)
-            _engine.Play(Song, countInBars: IsRecording && CountIn ? 1 : 0);
+            _engine.Play(Song, countInBars: IsRecording && CountIn ? 1 : 0, loop: LoopPlayback);
             if (IsRecording && CountIn)
                 StatusText = "Count-in… recording starts on the next bar.";
             _playheadTimer.Start();
@@ -1159,8 +1208,27 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         }
     }
 
+    /// <summary>Stops playback (does nothing when already stopped, unlike Play/Stop).</summary>
+    [RelayCommand]
+    private void Stop()
+    {
+        if (IsPlaying)
+            TogglePlay();
+    }
+
     private void UpdatePlayhead()
     {
+        if (_engine.HasReachedEnd)
+        {
+            // The song played once to its end. The UI stops; the audio is left to let the last notes ring out
+            // (the next Play replaces it).
+            FinishAllRecordedNotes();
+            _playheadTimer.Stop();
+            IsPlaying = false;
+            ShowPlayingBar(-1);
+            Roll.SetPlayhead(-1);
+            return;
+        }
         int tick = _engine.CurrentTick;
         if (tick < 0)
             return;
@@ -1168,6 +1236,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         int bar = tick / ticksPerBar;
         ShowPlayingBar(bar);
         Roll.SetPlayhead(bar * Song.TicksPerBar + tick % ticksPerBar);
+        ShowPosition(bar * Song.TicksPerBar + tick % ticksPerBar);
     }
 
     /// <summary>Highlights the column of the bar being played. Public so screenshots can fake playback.</summary>
@@ -1245,6 +1314,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     /// <summary>The file the current song belongs to, or null if it was never saved.</summary>
     public ISongFile? CurrentFile => _files.TryGetValue(Song, out var file) ? file : null;
 
+    /// <summary>The song's file name for the status bar.</summary>
+    public string FileLabel => CurrentFile?.Name ?? "Not saved yet";
+
     [RelayCommand]
     private Task SaveSong() => SaveSongAsync();
 
@@ -1319,6 +1391,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         _changedOutsideHistory = false;
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(FileLabel));
     }
 
     /// <summary>
@@ -1492,7 +1565,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
 
         OnPropertyChanged(nameof(SongName));
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(FileLabel));
         OnPropertyChanged(nameof(Tempo));
+        OnPropertyChanged(nameof(Bpm));
         OnPropertyChanged(nameof(MasterVolume));
         OnPropertyChanged(nameof(SelectedGrid));
         OnPropertyChanged(nameof(SelectedKey));

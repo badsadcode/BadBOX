@@ -5,78 +5,127 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- The app's two typefaces: Inter (names, prose) and JetBrains Mono (labels, buttons, numbers). -->
+  <FontFamily x:Key="BB.Font.Mono">avares://BadBox/Assets/Fonts#JetBrains Mono</FontFamily>
+
+  <!--
+    Buttons look like hardware: a gradient face, a lighter top edge and a small drop shadow.
+    Labels are monospaced capitals. Every colour is a BB.* theme brush.
+  -->
   <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
-    <Setter Property="Background" Value="{DynamicResource BB.Control.Background}" />
+    <Setter Property="Background" Value="{DynamicResource BB.Button.Background}" />
     <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BB.Button.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Padding" Value="12,6" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFamily" Value="{StaticResource BB.Font.Mono}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="RenderTransformOrigin" Value="50%,50%" />
     <Setter Property="Template">
       <ControlTemplate>
-        <ContentPresenter Name="PART_ContentPresenter"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="{TemplateBinding CornerRadius}"
-                          Padding="{TemplateBinding Padding}"
-                          Content="{TemplateBinding Content}"
-                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="0 2 0 0 #40000000">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
       </ControlTemplate>
     </Setter>
 
-    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BB.Control.Hover}" />
+    <Style Selector="^:pointerover /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Button.Hover}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Button.Pressed}" />
+      <Setter Property="BoxShadow" Value="inset 0 1 3 0 #50000000" />
     </Style>
     <Style Selector="^:pressed">
-      <Setter Property="RenderTransform" Value="scale(0.96)" />
+      <Setter Property="RenderTransform" Value="translate(0px, 1px)" />
     </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.4" />
     </Style>
 
-    <!-- Accent: the main action (Play). -->
+    <!-- Accent: the main action (Play, the default button in dialogs). -->
     <Style Selector="^.accent">
-      <Setter Property="Background" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Face}" />
       <Setter Property="Foreground" Value="{DynamicResource BB.Accent.Foreground}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent.Hover}" />
     </Style>
-    <Style Selector="^.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="^.accent:pointerover /template/ Border#PART_Border">
       <Setter Property="Background" Value="{DynamicResource BB.Accent.Hover}" />
     </Style>
 
-    <!-- Sequence grid cell. Background comes from the view model (channel colour). -->
-    <Style Selector="^.cell">
-      <Setter Property="CornerRadius" Value="5" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="BorderThickness" Value="2" />
+    <!-- Flat: no face or edge until hovered (title bar, small links). -->
+    <Style Selector="^.flat">
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="FontWeight" Value="Bold" />
     </Style>
-    <Style Selector="^.cell:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="^.flat /template/ Border#PART_Border">
+      <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+    </Style>
+    <Style Selector="^.flat:pointerover /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Control.Hover}" />
+    </Style>
+
+    <!-- Sequence grid cell: a recessed slot; the number and underline take the channel colour. -->
+    <Style Selector="^.cell">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource BB.Inset.Background}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Inset.Border}" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="^.cell /template/ Border#PART_Border">
+      <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+    </Style>
+    <Style Selector="^.cell:pointerover /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Control.Hover}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BB.Text.Secondary}" />
     </Style>
-    <Style Selector="^.cell.playing /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="^.cell.playing /template/ Border#PART_Border">
       <Setter Property="BorderBrush" Value="{DynamicResource BB.Playhead}" />
     </Style>
-    <Style Selector="^.cell.selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="BorderBrush" Value="{DynamicResource BB.Text.Primary}" />
+    <Style Selector="^.cell.selected /template/ Border#PART_Border">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="BorderThickness" Value="2" />
     </Style>
   </ControlTheme>
 
+  <!--
+    Toggles: when on, the label lights up in the LED colour. Classes change that:
+    .segment (one of a few choices) and .small (mute/solo) fill with the accent instead.
+  -->
   <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton"
                 BasedOn="{StaticResource {x:Type Button}}">
-    <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BB.Accent}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+    <Style Selector="^:checked">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Led.On}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Button.Pressed}" />
+      <Setter Property="BoxShadow" Value="inset 0 1 4 0 #60000000" />
+    </Style>
+    <Style Selector="^.segment:checked, ^.small:checked">
       <Setter Property="Foreground" Value="{DynamicResource BB.Accent.Foreground}" />
+    </Style>
+    <Style Selector="^.segment:checked /template/ Border#PART_Border, ^.small:checked /template/ Border#PART_Border">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Face}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent.Hover}" />
+      <Setter Property="BoxShadow" Value="0 0 8 0 #40FF4FB8" />
     </Style>
   </ControlTheme>
 

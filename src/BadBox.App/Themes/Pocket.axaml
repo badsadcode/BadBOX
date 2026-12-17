@@ -1,22 +1,61 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Pocket: four shades of green, like an old handheld's screen. -->
+
+  <!-- Surfaces -->
   <SolidColorBrush x:Key="BB.Window.Background" Color="#8BAC0F" />
+  <SolidColorBrush x:Key="BB.Chassis.Border" Color="#306230" />
   <SolidColorBrush x:Key="BB.Panel.Background" Color="#9BBC0F" />
   <SolidColorBrush x:Key="BB.Panel.Border" Color="#306230" />
+  <!-- Recessed areas: sequence cells, the song display, fields -->
+  <SolidColorBrush x:Key="BB.Inset.Background" Color="#8BAC0F" />
+  <SolidColorBrush x:Key="BB.Inset.Border" Color="#306230" />
   <SolidColorBrush x:Key="BB.Control.Background" Color="#8BAC0F" />
   <SolidColorBrush x:Key="BB.Control.Hover" Color="#7A9A0C" />
+
+  <!-- Raised buttons: a gradient face and a lighter top edge -->
+  <LinearGradientBrush x:Key="BB.Button.Background" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#A9C92A" />
+    <GradientStop Offset="1" Color="#8BAC0F" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="BB.Button.Hover" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#B5D33A" />
+    <GradientStop Offset="1" Color="#93B414" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="BB.Button.Pressed" Color="#7A9A0C" />
+  <LinearGradientBrush x:Key="BB.Button.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#C4DE5A" />
+    <GradientStop Offset="1" Color="#306230" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="BB.Accent.Face" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#1E4A1E" />
+    <GradientStop Offset="1" Color="#0F380F" />
+  </LinearGradientBrush>
+
+  <!-- Text and accent -->
   <SolidColorBrush x:Key="BB.Text.Primary" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Text.Secondary" Color="#306230" />
   <SolidColorBrush x:Key="BB.Accent" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Accent.Hover" Color="#306230" />
   <SolidColorBrush x:Key="BB.Accent.Foreground" Color="#9BBC0F" />
+
+  <!-- Indicators -->
+  <SolidColorBrush x:Key="BB.Led.On" Color="#0F380F" />
+  <SolidColorBrush x:Key="BB.Led.Off" Color="#7A9A0C" />
+  <SolidColorBrush x:Key="BB.Record" Color="#0F380F" />
+  <SolidColorBrush x:Key="BB.Lcd.Background" Color="#0F380F" />
+  <SolidColorBrush x:Key="BB.Lcd.Text" Color="#9BBC0F" />
+  <SolidColorBrush x:Key="BB.Lcd.Label" Color="#8BAC0F" />
+
+  <!-- Piano roll and sequence -->
   <SolidColorBrush x:Key="BB.Grid.Background" Color="#9BBC0F" />
   <SolidColorBrush x:Key="BB.Grid.Line" Color="#8EAF0E" />
   <SolidColorBrush x:Key="BB.Grid.BeatLine" Color="#6B8E1F" />
   <SolidColorBrush x:Key="BB.Grid.BlackKeyRow" Color="#93B40F" />
   <SolidColorBrush x:Key="BB.Playhead" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Cell.Empty" Color="#8EAF0E" />
+
+  <!-- Channel colours (cycled) -->
   <SolidColorBrush x:Key="BB.Channel0" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Channel1" Color="#306230" />
   <SolidColorBrush x:Key="BB.Channel2" Color="#0F380F" />

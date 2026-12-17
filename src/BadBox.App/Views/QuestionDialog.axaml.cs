@@ -8,7 +8,8 @@ public partial class QuestionDialog : Window
     // Avalonia's XAML loader needs a parameterless constructor.
     public QuestionDialog() : this("", "", "Yes", "No") { }
 
-    public QuestionDialog(string title, string message, string yes, string no)
+    /// <param name="no">Null for a message with a single button.</param>
+    public QuestionDialog(string title, string message, string yes, string? no)
     {
         InitializeComponent();
         Title = title;
@@ -16,6 +17,7 @@ public partial class QuestionDialog : Window
         Message.Text = message;
         YesButton.Content = yes;
         NoButton.Content = no;
+        NoButton.IsVisible = no is not null;
         YesButton.Click += (_, _) => Close(true);
         NoButton.Click += (_, _) => Close(false);
     }

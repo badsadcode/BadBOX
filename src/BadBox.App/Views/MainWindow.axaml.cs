@@ -69,10 +69,9 @@ public partial class MainWindow : Window
         var presetMenu = new MenuFlyout();
         presetMenu.Opening += (_, _) => FillPresetMenu(presetMenu);
         PresetButton.Flyout = presetMenu;
-        var recentMenu = new MenuFlyout();
-        recentMenu.Opening += (_, _) => FillRecentMenu(recentMenu);
-        RecentButton.Flyout = recentMenu;
-        FillShortcutList();
+        RecentMenu.SubmenuOpened += (_, _) => FillRecentMenu();
+        WireTitleBar();
+        WireMenus();
         MidiDeviceBox.DropDownOpened += (_, _) => ViewModel?.RefreshMidiDevices(); // keyboards get plugged in later
 
         // Loop selection: press on a bar number, drag, release.
@@ -172,33 +171,93 @@ public partial class MainWindow : Window
         }
     }
 
-    private void FillShortcutList()
+    /// <summary>Our own title bar: drag to move, double-click to maximise, and the three window buttons.</summary>
+    private void WireTitleBar()
     {
-        ShortcutList.RowDefinitions = new RowDefinitions(string.Join(",", Shortcuts.Select(_ => "Auto")));
-        for (int i = 0; i < Shortcuts.Length; i++)
+        // Lets Windows treat the empty title bar as a real one (snap, double-click, Aero shake). Where the platform
+        // doesn't, the handlers below do the same by hand.
+        Avalonia.Controls.Chrome.WindowDecorationProperties.SetElementRole(TitleDragArea, WindowDecorationsElementRole.TitleBar);
+        TitleDragArea.PointerPressed += (_, e) =>
         {
-            var keys = new TextBlock { Text = Shortcuts[i].Keys, FontWeight = Avalonia.Media.FontWeight.SemiBold };
-            var action = new TextBlock { Text = Shortcuts[i].Action, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetRow(keys, i);
-            Grid.SetRow(action, i);
-            Grid.SetColumn(action, 1);
-            ShortcutList.Children.Add(keys);
-            ShortcutList.Children.Add(action);
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.ClickCount == 1)
+                BeginMoveDrag(e);
+        };
+        TitleDragArea.DoubleTapped += (_, _) => ToggleMaximized();
+        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        MaximizeButton.Click += (_, _) => ToggleMaximized();
+        CloseWindowButton.Click += (_, _) => Close();
+    }
+
+    private void ToggleMaximized() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // The shortcut hints next to the master knob only fit on wider windows.
+        if (change.Property == ClientSizeProperty && ShortcutHints is { } hints)
+            hints.IsVisible = ClientSize.Width >= 1420;
+        // Maximised, the chassis frame and its rounded corners would be cut off by the screen edge.
+        if (change.Property == WindowStateProperty && Chassis is { } chassis)
+        {
+            bool full = WindowState is WindowState.Maximized or WindowState.FullScreen;
+            chassis.Margin = new Thickness(full ? 0 : 4);
+            chassis.CornerRadius = new CornerRadius(full ? 0 : 10);
         }
     }
 
-    private void FillRecentMenu(MenuFlyout menu)
+    private void WireMenus()
     {
-        menu.Items.Clear();
+        ExitMenuItem.Click += (_, _) => Close();
+        CutMenuItem.Click += (_, _) => ViewModel?.Cut();
+        CopyMenuItem.Click += (_, _) => ViewModel?.Copy();
+        PasteMenuItem.Click += (_, _) => ViewModel?.Paste();
+        DuplicateMenuItem.Click += (_, _) => ViewModel?.Duplicate();
+        DeleteMenuItem.Click += (_, _) => ViewModel?.DeleteSelection();
+        SelectAllMenuItem.Click += (_, _) => ViewModel?.SelectAll();
+        ShortcutsMenuItem.Click += (_, _) => ShowShortcuts();
+        MoreShortcutsButton.Click += (_, _) => ShowShortcuts();
+        AboutMenuItem.Click += async (_, _) =>
+            await new QuestionDialog("BadBox", "A chiptune music tool by Bad Ideas Works.\n\nChips, patterns & noise.",
+                "Nice", null).ShowDialog<bool?>(this);
+
+        // Theme menu and theme button: one entry per theme, the current one ticked.
+        ThemeMenu.SubmenuOpened += (_, _) => FillThemeItems(ThemeMenu.Items);
+        var themeFlyout = new MenuFlyout();
+        themeFlyout.Opening += (_, _) => FillThemeItems(themeFlyout.Items);
+        ThemeButton.Flyout = themeFlyout;
+    }
+
+    private void FillThemeItems(ItemCollection items)
+    {
+        items.Clear();
         if (ViewModel is not { } vm)
             return;
-        menu.Items.Add(new MenuItem { Header = "Import MIDI file…", Command = vm.ImportMidiCommand,
-            Icon = new Controls.Icon { Kind = "open" } });
-        menu.Items.Add(new Separator());
+        foreach (var theme in vm.Themes)
+        {
+            var item = new MenuItem
+            {
+                Header = theme.Name,
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = theme == vm.SelectedTheme,
+            };
+            item.Click += (_, _) => vm.SelectedTheme = theme;
+            items.Add(item);
+        }
+    }
+
+    private void ShowShortcuts() => new ShortcutsWindow(Shortcuts).ShowDialog(this);
+
+    private void FillRecentMenu()
+    {
+        var items = RecentMenu.Items;
+        items.Clear();
+        if (ViewModel is not { } vm)
+            return;
         var paths = vm.RecentFilePaths;
         if (paths.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "No recent songs yet", IsEnabled = false });
+            items.Add(new MenuItem { Header = "No recent songs yet", IsEnabled = false });
             return;
         }
         foreach (var path in paths)
@@ -206,10 +265,10 @@ public partial class MainWindow : Window
             var item = new MenuItem { Header = System.IO.Path.GetFileNameWithoutExtension(path) };
             ToolTip.SetTip(item, path);
             item.Click += async (_, _) => await vm.OpenRecentAsync(path);
-            menu.Items.Add(item);
+            items.Add(item);
         }
-        menu.Items.Add(new Separator());
-        menu.Items.Add(new MenuItem { Header = "Clear this list", Command = vm.ClearRecentFilesCommand });
+        items.Add(new Separator());
+        items.Add(new MenuItem { Header = "Clear this list", Command = vm.ClearRecentFilesCommand });
     }
 
     private void FillPresetMenu(MenuFlyout menu)

@@ -14,5 +14,6 @@
 
   <Application.Styles>
     <Fluent2Theme />
+    <StyleInclude Source="avares://BadBox/Styles/Global.axaml" />
   </Application.Styles>
 </Application>

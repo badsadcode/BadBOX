@@ -25,11 +25,14 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     /// <summary>Ticks per bar of the song as the audio thread currently has it.</summary>
     public int TicksPerBar => _mixer.Sequencer?.TicksPerBar ?? 1;
 
-    /// <summary>Starts the song at the beginning of its loop region, optionally after a count-in.</summary>
-    public void Play(Song song, int countInBars = 0)
+    /// <summary>
+    /// Starts the song, optionally after a count-in. <paramref name="loop"/> true: repeat the loop region from its
+    /// first bar. False: play the whole song once from bar 1 (<see cref="HasReachedEnd"/> turns true at the end).
+    /// </summary>
+    public void Play(Song song, int countInBars = 0, bool loop = true)
     {
         _mixer.MasterVolume = (float)song.MasterVolume;
-        _mixer.Sequencer = new Sequencer(SongSnapshot.From(song), output.SampleRate, countInBars: countInBars) { Metronome = _metronome };
+        _mixer.Sequencer = new Sequencer(SongSnapshot.From(song), output.SampleRate, loop, countInBars) { Metronome = _metronome };
         EnsureRunning();
     }
 
@@ -54,6 +57,9 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     public long TicksPlayed => _mixer.Sequencer?.TicksPlayed ?? 0;
 
     public void Stop() => _mixer.Sequencer = null;
+
+    /// <summary>A song played without looping has passed its last tick (its last notes may still be ringing).</summary>
+    public bool HasReachedEnd => _mixer.Sequencer?.HasReachedEnd ?? false;
 
     /// <summary>Hands the latest version of the song to the audio thread. Cheap; call after every edit.</summary>
     public void Sync(Song song)

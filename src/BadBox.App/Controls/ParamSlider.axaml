@@ -11,11 +11,6 @@
     <controls:ValueSlider Name="Slider" Grid.Column="1" Margin="4,0"
                           Value="{Binding Position}" Steps="{Binding Steps}" IsBipolar="{Binding IsBipolar}"
                           ToolTip.Tip="Drag (Shift: fine) · mouse wheel · arrow keys · double-click to reset" />
-    <Border Name="ValueBox" Grid.Column="2" Background="Transparent" Cursor="IBeam"
-            ToolTip.Tip="Click to type a value, e.g. 250, 1.5s, 2.4k, L 30, 1/8 dotted">
-      <TextBlock Classes="value" Text="{Binding Text}" />
-    </Border>
-    <TextBox Name="Editor" Grid.Column="2" IsVisible="False" FontSize="12" Padding="4,0"
-             MinHeight="20" VerticalContentAlignment="Center" HorizontalContentAlignment="Right" />
+    <controls:ParamValueBox Name="ValueBox" Grid.Column="2" />
   </Grid>
 </UserControl>

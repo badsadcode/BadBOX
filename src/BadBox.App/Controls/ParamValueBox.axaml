@@ -1,0 +1,16 @@
+<!-- A parameter's value as text. Click it to type an exact value (Enter to set, Escape to cancel).
+     DataContext is a ParamViewModel. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BadBox.App.ViewModels"
+             x:Class="BadBox.App.Controls.ParamValueBox"
+             x:DataType="vm:ParamViewModel">
+  <Panel>
+    <Border Name="ValueBox" Background="Transparent" Cursor="IBeam"
+            ToolTip.Tip="Click to type a value, e.g. 250, 1.5s, 2.4k, L 30, 1/8 dotted">
+      <TextBlock Name="ValueText" Classes="value" Text="{Binding Text}" />
+    </Border>
+    <TextBox Name="Editor" IsVisible="False" FontSize="12" Padding="4,0"
+             MinHeight="20" VerticalContentAlignment="Center" />
+  </Panel>
+</UserControl>

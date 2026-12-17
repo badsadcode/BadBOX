@@ -31,7 +31,7 @@
                     IsVisible="{Binding HasMicrophone}" IsEnabled="{Binding !IsBusy}" MinWidth="120">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Panel Width="12" Height="12">
-            <Ellipse Fill="#FF4D5E" IsVisible="{Binding !IsRecording}" />
+            <Ellipse Fill="{DynamicResource BB.Record}" IsVisible="{Binding !IsRecording}" />
             <Rectangle Fill="{DynamicResource BB.Accent.Foreground}" RadiusX="2" RadiusY="2" IsVisible="{Binding IsRecording}" />
           </Panel>
           <TextBlock Text="Record" IsVisible="{Binding !IsRecording}" VerticalAlignment="Center" />

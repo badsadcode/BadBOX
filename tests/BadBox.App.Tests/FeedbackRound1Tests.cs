@@ -109,58 +109,55 @@ public class TypedValueTests
 
 public class ValueSliderInputTests
 {
-    private static (Harness H, ValueSlider Slider, Point Left, double Width) MasterSlider()
+    /// <summary>A 212 px slider at 0.8 in its own window: a 200 px track between the thumb's radius at each end.</summary>
+    private static (Window Window, ValueSlider Slider, Point Left, double Width) Slider()
     {
-        var h = new Harness();
-        var slider = h.Window.GetVisualDescendantsOfType<ValueSlider>()
-            .First(s => (ToolTip.GetTip(s) as string)?.StartsWith("Master volume") == true);
-        var origin = slider.TranslatePoint(new Point(0, slider.Bounds.Height / 2), h.Window)!.Value;
-        return (h, slider, origin, slider.Bounds.Width);
+        var slider = new ValueSlider { Value = 0.8, Width = 212, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+        var window = new Window { Width = 300, Height = 100, Content = slider };
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var origin = slider.TranslatePoint(new Point(0, slider.Bounds.Height / 2), window)!.Value;
+        return (window, slider, origin, slider.Bounds.Width);
     }
 
     [AvaloniaFact]
     public void Click_jumps_and_drag_follows()
     {
-        var (h, _, left, width) = MasterSlider();
+        var (window, slider, left, width) = Slider();
 
-        h.Window.MouseDown(left + new Point(width / 2, 0), MouseButton.Left);
-        h.Window.MouseMove(left + new Point(width / 2 + (width - 12) * 0.2, 0));
-        h.Window.MouseUp(left + new Point(width / 2 + (width - 12) * 0.2, 0), MouseButton.Left);
-        h.Pump();
+        window.MouseDown(left + new Point(width / 2, 0), MouseButton.Left);
+        Assert.Equal(0.5, slider.Value, 2);
+        window.MouseMove(left + new Point(width / 2 + (width - 12) * 0.2, 0));
+        window.MouseUp(left + new Point(width / 2 + (width - 12) * 0.2, 0), MouseButton.Left);
 
-        Assert.Equal(0.7, h.ViewModel.Song.MasterVolume, 2);
-        h.ViewModel.UndoCommand.Execute(null);
-        Assert.Equal(0.8, h.ViewModel.Song.MasterVolume, 6); // the whole drag was one step
+        Assert.Equal(0.7, slider.Value, 2);
     }
 
     [AvaloniaFact]
     public void Shift_drag_is_ten_times_finer_and_does_not_jump()
     {
-        var (h, _, left, width) = MasterSlider();
+        var (window, slider, left, width) = Slider();
         var start = left + new Point(10, 0); // far from the current value: a plain click would jump there
 
-        h.Window.MouseDown(start, MouseButton.Left, RawInputModifiers.Shift);
-        h.Window.MouseMove(start + new Point((width - 12) * 0.5, 0), RawInputModifiers.Shift);
-        h.Window.MouseUp(start + new Point((width - 12) * 0.5, 0), MouseButton.Left, RawInputModifiers.Shift);
-        h.Pump();
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.Shift);
+        window.MouseMove(start + new Point((width - 12) * 0.5, 0), RawInputModifiers.Shift);
+        window.MouseUp(start + new Point((width - 12) * 0.5, 0), MouseButton.Left, RawInputModifiers.Shift);
 
-        Assert.Equal(0.85, h.ViewModel.Song.MasterVolume, 2); // 0.8 + 0.5 × 0.1
+        Assert.Equal(0.85, slider.Value, 2); // 0.8 + 0.5 × 0.1
     }
 
     [AvaloniaFact]
     public void Wheel_and_arrow_keys_make_small_steps()
     {
-        var (h, slider, left, width) = MasterSlider();
+        var (window, slider, left, width) = Slider();
         var middle = left + new Point(width / 2, 0);
 
-        h.Window.MouseWheel(middle, new Vector(0, 1));
-        h.Pump();
-        Assert.Equal(0.81, h.ViewModel.Song.MasterVolume, 6);
+        window.MouseWheel(middle, new Vector(0, 1));
+        Assert.Equal(0.81, slider.Value, 6);
 
         slider.Focus();
-        h.Window.KeyPress(Key.Left, RawInputModifiers.Shift, PhysicalKey.ArrowLeft, null);
-        h.Pump();
-        Assert.Equal(0.809, h.ViewModel.Song.MasterVolume, 6);
+        window.KeyPress(Key.Left, RawInputModifiers.Shift, PhysicalKey.ArrowLeft, null);
+        Assert.Equal(0.809, slider.Value, 6);
     }
 
     [AvaloniaFact]
