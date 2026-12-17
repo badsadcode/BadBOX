@@ -12,7 +12,7 @@ namespace BadBox.App.Controls;
 public abstract class RollBase : Control
 {
     /// <summary>Width of the keyboard column on the left. The ruler and velocity lane line up with it.</summary>
-    public const double KeyWidth = 44;
+    public const double KeyWidth = 58;
 
     public static readonly StyledProperty<PianoRollViewModel?> ModelProperty =
         AvaloniaProperty.Register<RollBase, PianoRollViewModel?>(nameof(Model));

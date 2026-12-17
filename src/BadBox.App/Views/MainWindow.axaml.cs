@@ -9,8 +9,8 @@ namespace BadBox.App.Views;
 
 public partial class MainWindow : Window
 {
-    /// <summary>Width of one bar column in the sequence grid (cell 44 + margins 2 + 2). Must match the XAML.</summary>
-    public const double BarWidth = 48;
+    /// <summary>Width of one bar column in the sequence grid (cell 58 + margins 3 + 3). Must match the XAML.</summary>
+    public const double BarWidth = 64;
 
     /// <summary>
     /// Computer keyboard as a piano, tracker style: the bottom letter row is the white keys from C, the row above
@@ -195,8 +195,11 @@ public partial class MainWindow : Window
     {
         base.OnPropertyChanged(change);
         // The shortcut hints next to the master knob only fit on wider windows.
-        if (change.Property == ClientSizeProperty && ShortcutHints is { } hints)
+        if (change.Property == ClientSizeProperty && ShortcutHints is { } hints && RollHint is { } rollHint)
+        {
             hints.IsVisible = ClientSize.Width >= 1420;
+            rollHint.IsVisible = ClientSize.Width >= 1500;
+        }
         // Maximised, the chassis frame and its rounded corners would be cut off by the screen edge.
         if (change.Property == WindowStateProperty && Chassis is { } chassis)
         {

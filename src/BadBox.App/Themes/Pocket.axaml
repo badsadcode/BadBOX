@@ -37,6 +37,7 @@
   <SolidColorBrush x:Key="BB.Text.Secondary" Color="#306230" />
   <SolidColorBrush x:Key="BB.Accent" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Accent.Hover" Color="#306230" />
+  <SolidColorBrush x:Key="BB.Accent.Tint" Color="#330F380F" />
   <SolidColorBrush x:Key="BB.Accent.Foreground" Color="#9BBC0F" />
 
   <!-- Indicators -->
@@ -54,6 +55,9 @@
   <SolidColorBrush x:Key="BB.Grid.BlackKeyRow" Color="#93B40F" />
   <SolidColorBrush x:Key="BB.Playhead" Color="#0F380F" />
   <SolidColorBrush x:Key="BB.Cell.Empty" Color="#8EAF0E" />
+
+  <SolidColorBrush x:Key="BB.Key.White" Color="#9BBC0F" />
+  <SolidColorBrush x:Key="BB.Key.Black" Color="#0F380F" />
 
   <!-- Channel colours (cycled) -->
   <SolidColorBrush x:Key="BB.Channel0" Color="#0F380F" />

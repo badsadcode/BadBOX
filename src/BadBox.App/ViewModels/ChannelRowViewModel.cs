@@ -28,7 +28,25 @@ public sealed partial class ChannelRowViewModel : ViewModelBase
 
     [ObservableProperty] public partial Color Color { get; private set; }
     [ObservableProperty] public partial IBrush Brush { get; private set; } = Brushes.Transparent;
-    public IBrush EmptyCellBrush { get; private set; } = Brushes.Transparent;
+    public IBrush DimBrush { get; private set; } = Brushes.Gray;
+
+    /// <summary>The channel being edited (its row is outlined).</summary>
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+
+    /// <summary>"CHIP" or "FM", next to the name.</summary>
+    public string TypeLabel => Channel.Instrument.Type == InstrumentType.Fm ? "FM" : "CHIP";
+
+    /// <summary>Icon next to the name: the chip waveform, or the sound icon for FM.</summary>
+    public string IconKind => Channel.Instrument.Type == InstrumentType.Fm
+        ? "tab-sound"
+        : ChannelEditorViewModel.WaveOptions.FirstOrDefault(o => o.Value == Channel.Instrument.Waveform)?.Icon ?? "wave-square";
+
+    /// <summary>Call after the instrument changed (type or waveform).</summary>
+    public void RefreshInstrument()
+    {
+        OnPropertyChanged(nameof(TypeLabel));
+        OnPropertyChanged(nameof(IconKind));
+    }
 
     public string Name
     {
@@ -70,7 +88,7 @@ public sealed partial class ChannelRowViewModel : ViewModelBase
     {
         Color = themes.ChannelColor(Index);
         Brush = new SolidColorBrush(Color);
-        EmptyCellBrush = themes.Brush("BB.Cell.Empty");
+        DimBrush = themes.Brush("BB.Text.Secondary");
         foreach (var cell in Cells)
             cell.RefreshAppearance();
     }

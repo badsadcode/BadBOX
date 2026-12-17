@@ -97,7 +97,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     [ObservableProperty] public partial string StatusText { get; private set; } = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectionTitle), nameof(SelectedChannelBrush), nameof(PatternLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectionTitle), nameof(SelectedChannelBrush), nameof(PatternLabel), nameof(PatternNumberText), nameof(PatternShareText), nameof(RollTitle))]
     public partial SequenceCellViewModel? SelectedCell { get; private set; }
 
     /// <summary>Instrument and mixer panel for the selected channel.</summary>
@@ -110,8 +110,32 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     public int TicksPerBeat => Song.TicksPerBeat;
     public int GridTicks => Song.GridTicks;
 
+    /// <summary>Piano roll header, e.g. "LEAD / PATTERN 02".</summary>
+    public string RollTitle => SelectedCell is { } cell
+        ? $"{cell.Row.Name.ToUpperInvariant()} / {(cell.PatternNumber > 0 ? $"PATTERN {cell.PatternNumber:00}" : "EMPTY BAR")}"
+        : "";
+
     public string SelectionTitle => SelectedCell is { } cell ? $"{cell.Row.Name} · bar {cell.Bar + 1}" : "";
     public string PatternLabel => SelectedCell is { PatternNumber: > 0 } cell ? $"Pattern {cell.PatternNumber}" : "Empty";
+
+    /// <summary>The selected pattern number for the piano roll header ("02"), or "--" for an empty bar.</summary>
+    public string PatternNumberText => SelectedCell is { PatternNumber: > 0 } cell ? cell.PatternNumber.ToString("00") : "--";
+
+    /// <summary>Which bars play the selected cell's pattern, e.g. "PATTERN 2 IS SHARED BY BARS 2 &amp; 6".</summary>
+    public string PatternShareText
+    {
+        get
+        {
+            if (SelectedCell is not { PatternNumber: > 0 } cell)
+                return "";
+            var sequence = cell.Row.Channel.Sequence;
+            var bars = Enumerable.Range(0, Song.BarCount).Where(b => b < sequence.Length && sequence[b] == cell.PatternNumber)
+                .Select(b => (b + 1).ToString()).ToList();
+            return bars.Count <= 1
+                ? $"PATTERN {cell.PatternNumber} IS ONLY IN BAR {cell.Bar + 1}"
+                : $"PATTERN {cell.PatternNumber} IS SHARED BY BARS {string.Join(", ", bars[..^1])} & {bars[^1]}";
+        }
+    }
     public IBrush SelectedChannelBrush => SelectedCell?.Row.Brush ?? Brushes.Transparent;
     public bool CanAddChannel => Song.Channels.Count < Song.MaxChannels;
 
@@ -441,6 +465,10 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         if (SelectedCell is not null)
             SelectedCell.IsSelected = false;
         cell.IsSelected = true;
+        foreach (var row in Channels)
+            row.IsSelected = row == cell.Row;
+        foreach (var header in Bars)
+            header.IsSelected = header.Bar == cell.Bar;
         bool channelChanged = SelectedCell?.Row.Channel != cell.Row.Channel;
         SelectedCell = cell;
         if (Editor is null)
@@ -480,6 +508,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         Roll.Refresh();
         RefreshSelectedNotes();
         OnPropertyChanged(nameof(PatternLabel));
+        OnPropertyChanged(nameof(PatternNumberText));
+        OnPropertyChanged(nameof(PatternShareText));
+        OnPropertyChanged(nameof(RollTitle));
     }
 
     private void RefreshSelectedNotes() =>
@@ -1138,6 +1169,9 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     private void OnHistoryChanged()
     {
         _editVersion++;
+        foreach (var row in Channels)
+            row.RefreshInstrument(); // type tag and wave icon follow the instrument
+        OnPropertyChanged(nameof(PatternShareText));
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(WindowTitle));
         UndoCommand.NotifyCanExecuteChanged();

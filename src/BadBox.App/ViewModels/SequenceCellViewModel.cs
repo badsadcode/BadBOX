@@ -33,9 +33,14 @@ public sealed partial class SequenceCellViewModel(ChannelRowViewModel row, int b
 
     public string Label => PatternNumber == 0 ? "" : PatternNumber.ToString();
 
-    public IBrush CellBackground => PatternNumber == 0
-        ? Row.EmptyCellBrush
-        : new SolidColorBrush(Row.Color, 0.38);
+    /// <summary>What the cell shows: the pattern number, or a dot for silence.</summary>
+    public string Display => PatternNumber == 0 ? "·" : Label;
+
+    /// <summary>The number takes the channel colour; the dot of an empty cell is dim.</summary>
+    public IBrush NumberBrush => PatternNumber == 0 ? Row.DimBrush : Row.Brush;
+
+    /// <summary>The coloured line under a used cell.</summary>
+    public IBrush UnderlineBrush => PatternNumber == 0 ? Brushes.Transparent : new SolidColorBrush(Row.Color, 0.75);
 
     [RelayCommand] private void Select() => host.SelectCell(this);
     [RelayCommand] private void MakeUnique() => host.MakePatternUnique(this);
@@ -45,6 +50,8 @@ public sealed partial class SequenceCellViewModel(ChannelRowViewModel row, int b
     public void RefreshAppearance()
     {
         OnPropertyChanged(nameof(Label));
-        OnPropertyChanged(nameof(CellBackground));
+        OnPropertyChanged(nameof(Display));
+        OnPropertyChanged(nameof(NumberBrush));
+        OnPropertyChanged(nameof(UnderlineBrush));
     }
 }

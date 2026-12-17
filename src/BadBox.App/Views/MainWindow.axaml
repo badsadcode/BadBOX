@@ -48,10 +48,57 @@
       <Setter Property="Background" Value="{DynamicResource BB.Panel.Background}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BB.Panel.Border}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #10FFFFFF" />
+    </Style>
+    <!-- "01 / SEQUENCE": the number in the accent colour. -->
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="Foreground" Value="{DynamicResource BB.Text.Primary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.sectionTitle Run.number">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Accent}" />
+    </Style>
+    <!-- A channel's strip at the left of the sequence; the edited channel is outlined. -->
+    <Style Selector="Border.channelStrip">
+      <Setter Property="Background" Value="{DynamicResource BB.Button.Background}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Inset.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Border.channelStrip.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+    </Style>
+    <Style Selector="Border.barHeader">
+      <Setter Property="CornerRadius" Value="3,3,0,0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.barHeader.selected">
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Tint}" />
+    </Style>
+    <!-- A recessed box around small controls (the octave picker). -->
+    <Style Selector="Border.field">
+      <Setter Property="Background" Value="{DynamicResource BB.Inset.Background}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Inset.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <!-- A switch that says ON or OFF (step input). -->
+    <Style Selector="ToggleButton.onOffField">
+      <Setter Property="Content" Value="OFF" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector="ToggleButton.onOffField:checked">
+      <Setter Property="Content" Value="ON" />
     </Style>
     <Style Selector="TextBlock.barNumber">
       <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />
+      <Setter Property="FontFamily" Value="{DynamicResource BB.Font.Mono}" />
       <Setter Property="FontSize" Value="11" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="HorizontalAlignment" Value="Center" />
@@ -60,8 +107,12 @@
     <Style Selector="TextBlock.barNumber.playing">
       <Setter Property="Foreground" Value="{DynamicResource BB.Playhead}" />
     </Style>
+    <Style Selector="Border.barHeader.selected TextBlock.barNumber">
+      <Setter Property="Foreground" Value="{DynamicResource BB.Accent}" />
+    </Style>
     <Style Selector="Button.cell.inRange /template/ Border#PART_Border">
-      <Setter Property="BorderBrush" Value="{DynamicResource BB.Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BB.Led.On}" />
+      <Setter Property="Background" Value="{DynamicResource BB.Accent.Tint}" />
     </Style>
     <!-- An icon followed by a label, inside a button. -->
     <Style Selector="StackPanel.iconText">
@@ -98,7 +149,7 @@
   <Border Name="Chassis" Margin="4" CornerRadius="10" BorderThickness="1" ClipToBounds="False"
           BorderBrush="{DynamicResource BB.Chassis.Border}" Background="{DynamicResource BB.Window.Background}">
   <Panel>
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- ===== Title bar: logo, menus, song name, theme, window buttons ===== -->
     <Grid Grid.Row="0" Name="TitleBar" Height="44" Margin="14,4,8,0" ColumnDefinitions="Auto,Auto,*,Auto,*,Auto,Auto">
@@ -330,57 +381,64 @@
       </Grid>
     </Border>
 
-    <!-- ===== Sequence: which pattern each channel plays in each bar ===== -->
-    <Border Grid.Row="2" Classes="panel" Margin="14,10,14,6" Padding="12,6,12,4">
+    <!-- ===== Work area: sequence and piano roll on the left, the synth panel on the right ===== -->
+    <Grid Grid.Row="2" Name="WorkArea" ColumnDefinitions="*,360" RowDefinitions="250,10,*" Margin="14,12,14,6">
+
+    <!-- ===== 01 / Sequence: which pattern each channel plays in each bar ===== -->
+    <Border Classes="panel" Padding="14,10,14,8">
       <DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
-          <TextBlock Classes="label" Text="SEQUENCE" />
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="20,0" VerticalAlignment="Center"
-                      Opacity="0.75" ToolTip.Tip="Drag across the bar numbers to change the loop">
-            <controls:Icon Kind="loop" Width="14" Height="14" Foreground="{DynamicResource BB.Text.Secondary}" />
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,6">
+          <TextBlock Classes="sectionTitle"><Run Classes="number" Text="01" /><Run Text=" / SEQUENCE" /></TextBlock>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="20,0" VerticalAlignment="Center" Opacity="0.8">
+            <controls:Icon Kind="loop" Width="13" Height="13" Foreground="{DynamicResource BB.Text.Secondary}" />
             <TextBlock Classes="hint" Text="{Binding LoopLabel}" />
           </StackPanel>
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="label" Text="BARS" />
-            <NumericUpDown Value="{Binding BarCount}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="110" />
-            <TextBlock Classes="label" Text="BEATS" Margin="8,0,0,0" ToolTip.Tip="Beats per bar" />
-            <NumericUpDown Value="{Binding BeatsPerBar}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="100" />
-            <Button Command="{Binding AddChannelCommand}" Margin="8,0,0,0" ToolTip.Tip="Add a channel">
-              <StackPanel Classes="iconText"><controls:Icon Kind="add-channel" /><TextBlock Text="Channel" /></StackPanel>
-            </Button>
-          </StackPanel>
+          <TextBlock Grid.Column="3" Classes="label" Text="DRAG BAR NUMBERS TO LOOP" Opacity="0.75" />
         </Grid>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="260">
-          <Grid ColumnDefinitions="210,*">
+        <!-- Footer: add a channel; which bars share the selected pattern. -->
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
+          <Button Classes="flat" Padding="6,3" Command="{Binding AddChannelCommand}" IsEnabled="{Binding CanAddChannel}"
+                  Foreground="{DynamicResource BB.Text.Secondary}" ToolTip.Tip="Add a channel">
+            <StackPanel Classes="iconText"><controls:Icon Kind="add-channel" Width="14" Height="14" /><TextBlock Classes="label" Text="ADD CHANNEL" /></StackPanel>
+          </Button>
+          <TextBlock Grid.Column="2" Classes="label" Text="{Binding PatternShareText}" Foreground="{DynamicResource BB.Led.On}" />
+        </Grid>
 
-            <!-- Channel names and controls (stay put when scrolling sideways) -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <Grid ColumnDefinitions="262,*">
+
+            <!-- Channel strips (stay put when scrolling sideways) -->
             <StackPanel>
-              <Border Height="22" />
+              <Border Height="26" />
               <ItemsControl ItemsSource="{Binding Channels}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChannelRowViewModel">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Height="32" Margin="0,0,8,0">
-                      <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,6,0" />
-                      <TextBox Grid.Column="1" Classes="bare channelName" Text="{Binding Name}" />
-                      <ToggleButton Grid.Column="2" Classes="small" IsChecked="{Binding Muted}"
-                                    Margin="4,0,0,0" ToolTip.Tip="Mute">
-                        <controls:Icon Kind="mute" Width="14" Height="14" />
-                      </ToggleButton>
-                      <ToggleButton Grid.Column="3" Classes="small" IsChecked="{Binding Solo}"
-                                    Margin="4,0,0,0" ToolTip.Tip="Solo: hear only soloed channels">
-                        <controls:Icon Kind="solo" Width="14" Height="14" />
-                      </ToggleButton>
-                      <Button Grid.Column="4" Classes="small" Margin="4,0,0,0" ToolTip.Tip="More">
-                        <controls:Icon Kind="more" Width="14" Height="14" />
-                        <Button.Flyout>
-                          <MenuFlyout>
-                            <MenuItem Header="Duplicate channel" Command="{Binding DuplicateCommand}" />
-                            <MenuItem Header="Delete channel" Command="{Binding DeleteCommand}" />
-                          </MenuFlyout>
-                        </Button.Flyout>
-                      </Button>
-                    </Grid>
+                    <Border Classes="channelStrip" Classes.selected="{Binding IsSelected}" Height="32" Margin="0,2,10,2">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="10,0,4,0">
+                        <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" />
+                        <controls:Icon Grid.Column="1" Kind="{Binding IconKind}" Width="15" Height="15" Margin="8,0,2,0"
+                                       Foreground="{Binding Brush}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="2" Classes="bare channelName" Text="{Binding Name}" />
+                        <TextBlock Grid.Column="3" Classes="label" Text="{Binding TypeLabel}" FontSize="9" Margin="4,0,6,0" />
+                        <ToggleButton Grid.Column="4" Classes="small" IsChecked="{Binding Muted}" ToolTip.Tip="Mute">
+                          <controls:Icon Kind="mute" Width="14" Height="14" />
+                        </ToggleButton>
+                        <ToggleButton Grid.Column="5" Classes="small" IsChecked="{Binding Solo}" Margin="3,0,0,0"
+                                      ToolTip.Tip="Solo: hear only soloed channels">
+                          <controls:Icon Kind="solo" Width="14" Height="14" />
+                        </ToggleButton>
+                        <Button Grid.Column="6" Classes="small flat" Margin="3,0,0,0" ToolTip.Tip="More">
+                          <controls:Icon Kind="more" Width="14" Height="14" />
+                          <Button.Flyout>
+                            <MenuFlyout>
+                              <MenuItem Header="Duplicate channel" Command="{Binding DuplicateCommand}" />
+                              <MenuItem Header="Delete channel" Command="{Binding DeleteCommand}" />
+                            </MenuFlyout>
+                          </Button.Flyout>
+                        </Button>
+                      </Grid>
+                    </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -389,7 +447,7 @@
             <!-- Bar numbers (drag across them to set the loop) and pattern cells -->
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <StackPanel>
-                <Border Name="BarStrip" Background="Transparent" Height="22" HorizontalAlignment="Left"
+                <Border Name="BarStrip" Background="Transparent" Height="26" HorizontalAlignment="Left"
                         Cursor="Hand" ToolTip.Tip="Drag across bars to set the loop. Double-click to loop the whole song.">
                   <ItemsControl ItemsSource="{Binding Bars}">
                     <ItemsControl.ItemsPanel>
@@ -399,11 +457,13 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:BarHeaderViewModel">
-                        <Grid Width="48" Height="22">
-                          <TextBlock Classes="barNumber" Classes.playing="{Binding IsPlaying}" Text="{Binding Label}" />
-                          <Border Height="4" VerticalAlignment="Bottom" Margin="0,0,0,1"
-                                  Background="{DynamicResource BB.Accent}" IsVisible="{Binding IsInLoop}" />
-                        </Grid>
+                        <Border Classes="barHeader" Classes.selected="{Binding IsSelected}" Width="64" Height="26">
+                          <Panel>
+                            <TextBlock Classes="barNumber" Classes.playing="{Binding IsPlaying}" Text="{Binding Label}" />
+                            <Border Height="3" VerticalAlignment="Bottom" CornerRadius="1.5" Margin="2,0"
+                                    Background="{DynamicResource BB.Accent}" IsVisible="{Binding IsInLoop}" />
+                          </Panel>
+                        </Border>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -412,7 +472,7 @@
                 <ItemsControl ItemsSource="{Binding Channels}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ChannelRowViewModel">
-                      <ItemsControl ItemsSource="{Binding Cells}" Height="32">
+                      <ItemsControl ItemsSource="{Binding Cells}" Height="36">
                         <ItemsControl.ItemsPanel>
                           <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -422,10 +482,15 @@
                           <DataTemplate x:DataType="vm:SequenceCellViewModel">
                             <Button Classes="cell" Classes.selected="{Binding IsSelected}" Classes.playing="{Binding IsPlaying}"
                                     Classes.inRange="{Binding IsInRange}"
-                                    Width="44" Height="28" Margin="2" Background="{Binding CellBackground}"
-                                    Content="{Binding Label}" Click="OnCellClick"
+                                    Width="58" Height="32" Margin="3,2" Click="OnCellClick"
                                     PointerWheelChanged="OnCellWheel"
                                     ToolTip.Tip="Click to edit, Shift+click to select a range. Scroll to change pattern. Right-click for more.">
+                              <Panel>
+                                <TextBlock Classes="mono" Text="{Binding Display}" Foreground="{Binding NumberBrush}"
+                                           FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border Height="2" CornerRadius="1" VerticalAlignment="Bottom" Margin="9,0,9,4"
+                                        Background="{Binding UnderlineBrush}" />
+                              </Panel>
                               <Button.ContextMenu>
                                 <ContextMenu>
                                   <MenuItem Header="Make this bar's pattern unique" Command="{Binding MakeUniqueCommand}">
@@ -454,69 +519,93 @@
       </DockPanel>
     </Border>
 
-    <!-- ===== Pattern editor header ===== -->
-    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="18,2,14,6">
-      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <Ellipse Width="12" Height="12" Fill="{Binding SelectedChannelBrush}" />
-        <TextBlock Text="{Binding SelectionTitle}" FontSize="15" FontWeight="Bold" />
-      </StackPanel>
+    <!-- Drag to share the height between the sequence and the piano roll. -->
+    <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" Cursor="SizeNorthSouth"
+                  ToolTip.Tip="Drag to give the sequence or the piano roll more room" />
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,318,0">
-        <TextBlock Classes="label" Text="PATTERN" />
-        <Button Width="30" Padding="0" Command="{Binding PreviousPatternCommand}" ToolTip.Tip="Previous pattern number">
-          <controls:Icon Kind="chevron-left" Width="14" Height="14" />
-        </Button>
-        <TextBlock Text="{Binding PatternLabel}" Width="80" TextAlignment="Center"
-                   VerticalAlignment="Center" FontWeight="SemiBold" />
-        <Button Width="30" Padding="0" Command="{Binding NextPatternCommand}" ToolTip.Tip="Next pattern number (past the last one: a new empty pattern)">
-          <controls:Icon Kind="chevron-right" Width="14" Height="14" />
-        </Button>
-        <TextBlock Classes="label" Text="GRID" Margin="20,0,0,0" />
-        <ComboBox ItemsSource="{Binding GridOptions}" SelectedItem="{Binding SelectedGrid}" Width="140" />
-        <TextBlock Classes="label" Text="SHOW" Margin="12,0,0,0" />
-        <ComboBox ItemsSource="{x:Static vm:MainViewModel.ViewOptions}" SelectedItem="{Binding SelectedView}" Width="100"
-                  ToolTip.Tip="How many bars the piano roll shows" />
-      </StackPanel>
-    </Grid>
-
-    <!-- ===== Piano roll + instrument panel ===== -->
-    <Grid Grid.Row="4" ColumnDefinitions="*,310" Margin="14,0,14,6">
-      <Border Classes="panel" ClipToBounds="True">
+    <!-- ===== 02 / Piano roll ===== -->
+      <Border Grid.Row="2" Classes="panel" ClipToBounds="True">
         <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" Margin="14,8,10,8">
+            <TextBlock Classes="sectionTitle"><Run Classes="number" Text="02" /><Run Text=" / PIANO ROLL" /></TextBlock>
+            <TextBlock Grid.Column="1" Classes="sectionTitle" Margin="40,0,0,0" Text="{Binding RollTitle}" />
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <StackPanel.Styles>
+                <Style Selector="ComboBox">
+                  <Setter Property="MinHeight" Value="26" />
+                  <Setter Property="Height" Value="28" />
+                  <Setter Property="FontSize" Value="11" />
+                </Style>
+              </StackPanel.Styles>
+              <Button Classes="flat" Width="24" Padding="0" Height="26" Command="{Binding PreviousPatternCommand}"
+                      ToolTip.Tip="Previous pattern number">
+                <controls:Icon Kind="chevron-left" Width="13" Height="13" />
+              </Button>
+              <TextBlock Classes="label" Text="{Binding PatternNumberText}" ToolTip.Tip="{Binding PatternLabel}"
+                         Foreground="{DynamicResource BB.Text.Primary}" MinWidth="22" TextAlignment="Center" />
+              <Button Classes="flat" Width="24" Padding="0" Height="26" Command="{Binding NextPatternCommand}"
+                      ToolTip.Tip="Next pattern number (past the last one: a new empty pattern)">
+                <controls:Icon Kind="chevron-right" Width="13" Height="13" />
+              </Button>
+              <TextBlock Classes="label" Text="GRID" Margin="14,0,0,0" />
+              <ComboBox ItemsSource="{Binding GridOptions}" SelectedItem="{Binding SelectedGrid}" Width="116" />
+              <TextBlock Classes="label" Text="SHOW" Margin="10,0,0,0" />
+              <ComboBox ItemsSource="{x:Static vm:MainViewModel.ViewOptions}" SelectedItem="{Binding SelectedView}" Width="96"
+                        ToolTip.Tip="How many bars the piano roll shows" />
+            </StackPanel>
+          </Grid>
+
           <controls:RollRuler DockPanel.Dock="Top" Model="{Binding Roll}"
                               TextBrush="{DynamicResource BB.Text.Primary}" DimTextBrush="{DynamicResource BB.Text.Secondary}"
                               AccentBrush="{DynamicResource BB.Accent}" LineBrush="{DynamicResource BB.Grid.BeatLine}" />
 
-          <!-- Bottom toolbar: key/scale guide and the computer keyboard -->
-          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,1,0,0" Padding="8,4">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
-              <TextBlock Classes="label" Text="KEY" Margin="0,0,8,0" />
-              <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.KeyOptions}" SelectedItem="{Binding SelectedKey}"
-                        Width="76" ToolTip.Tip="Key note of the song" />
-              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0">
+          <!-- Bottom strip: key/scale guide, MIDI keyboard, octave of the computer keyboard, step input -->
+          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BB.Panel.Border}" BorderThickness="0,1,0,0" Padding="14,7">
+            <Border.Styles>
+              <Style Selector="TextBlock.field">
+                <Setter Property="Margin" Value="0,0,8,0" />
+                <Setter Property="FontSize" Value="9" />
+              </Style>
+              <Style Selector="ComboBox">
+                <Setter Property="MinHeight" Value="28" />
+                <Setter Property="Height" Value="28" />
+              </Style>
+            </Border.Styles>
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Classes="label field" Text="KEY / SCALE" />
+                <ComboBox ItemsSource="{x:Static vm:MainViewModel.KeyOptions}" SelectedItem="{Binding SelectedKey}"
+                          Width="66" ToolTip.Tip="Key note of the song" />
                 <ComboBox ItemsSource="{x:Static vm:MainViewModel.ScaleOptions}" SelectedItem="{Binding SelectedScale}"
-                          Width="160" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
+                          Width="144" ToolTip.Tip="Highlights the notes of a scale in the piano roll" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0">
+                <TextBlock Classes="label field" Text="MIDI" />
                 <ComboBox Name="MidiDeviceBox" ItemsSource="{Binding MidiDevices}" SelectedItem="{Binding SelectedMidiDevice}"
-                          Width="170" Margin="10,0,0,0" ToolTip.Tip="Play (and record) with a MIDI keyboard" />
+                          Width="164" ToolTip.Tip="Play (and record) with a MIDI keyboard" />
               </StackPanel>
-              <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
-                            ToolTip.Tip="Play with Z S X D C V G B H N J M (and Q 2 W 3 E R 5 T 6 Y 7 U an octave up)">
-                  <controls:Icon Kind="keyboard" Width="14" Height="14" Foreground="{DynamicResource BB.Text.Secondary}" />
-                  <TextBlock Classes="label" Text="KEYBOARD" />
-                </StackPanel>
-                <Button Width="28" Padding="0" Command="{Binding OctaveDownCommand}" ToolTip.Tip="Octave down (Page Down)">
-                  <controls:Icon Kind="chevron-down" Width="14" Height="14" />
-                </Button>
-                <TextBlock Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <Button Width="28" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)">
-                  <controls:Icon Kind="chevron-up" Width="14" Height="14" />
-                </Button>
-                <ToggleButton IsChecked="{Binding StepInput}" Padding="10,4" FontSize="12" Margin="6,0,0,0"
-                              ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step">
-                  <StackPanel Classes="iconText"><controls:Icon Kind="step-input" Width="14" Height="14" /><TextBlock Text="Step input" /></StackPanel>
-                </ToggleButton>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,0,0"
+                          ToolTip.Tip="Octave of the computer keyboard: Z S X D C V … and Q 2 W 3 E … (Page Up / Down)">
+                <TextBlock Classes="label field" Text="OCTAVE" />
+                <Border Classes="field" Height="28">
+                  <StackPanel Orientation="Horizontal">
+                    <Button Classes="flat" Width="24" Padding="0" Command="{Binding OctaveDownCommand}" ToolTip.Tip="Octave down (Page Down)">
+                      <controls:Icon Kind="chevron-left" Width="12" Height="12" />
+                    </Button>
+                    <TextBlock Classes="mono" Text="{Binding OctaveLabel}" Width="30" TextAlignment="Center" VerticalAlignment="Center"
+                               FontWeight="Bold" FontSize="12" />
+                    <Button Classes="flat" Width="24" Padding="0" Command="{Binding OctaveUpCommand}" ToolTip.Tip="Octave up (Page Up)">
+                      <controls:Icon Kind="chevron-right" Width="12" Height="12" />
+                    </Button>
+                  </StackPanel>
+                </Border>
               </StackPanel>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="18,0,0,0">
+                <TextBlock Classes="label field" Text="STEP INPUT" />
+                <ToggleButton Classes="onOffField" IsChecked="{Binding StepInput}" Height="28" Width="62"
+                              ToolTip.Tip="Keys you play are written at the cursor, which moves on by one grid step" />
+              </StackPanel>
+              <TextBlock Grid.Column="5" Classes="label" Name="RollHint" Text="SPACE PLAY / SHIFT MULTI-SELECT" Opacity="0.7" />
             </Grid>
           </Border>
 
@@ -537,13 +626,15 @@
                                 BarLineBrush="{DynamicResource BB.Text.Secondary}"
                                 SelectedOutlineBrush="{DynamicResource BB.Text.Primary}"
                                 LabelBrush="{DynamicResource BB.Text.Secondary}"
+                                WhiteKeyBrush="{DynamicResource BB.Key.White}"
+                                BlackKeyBrush="{DynamicResource BB.Key.Black}"
                                 PlayheadBrush="{DynamicResource BB.Playhead}"
                                 CursorBrush="{DynamicResource BB.Accent}" />
           </ScrollViewer>
         </DockPanel>
       </Border>
 
-      <Border Grid.Column="1" Classes="panel" Margin="8,0,0,0" Padding="10,2,10,6" DataContext="{Binding Editor}">
+      <Border Grid.Column="1" Grid.RowSpan="3" Classes="panel" Margin="10,0,0,0" Padding="14,10,14,8" DataContext="{Binding Editor}">
         <DockPanel x:DataType="vm:ChannelEditorViewModel">
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Classes="label section" Text="CHANNEL" Margin="0,4,0,2" />
@@ -777,7 +868,7 @@
     </Grid>
 
     <!-- ===== Status bar ===== -->
-    <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="18,2,18,8" Height="22">
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="18,2,18,8" Height="22">
       <Grid.Styles>
         <Style Selector="TextBlock.status">
           <Setter Property="Foreground" Value="{DynamicResource BB.Text.Secondary}" />

@@ -41,6 +41,10 @@ public sealed class PianoRoll : RollBase
         AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(SelectedOutlineBrush));
     public static readonly StyledProperty<IBrush?> LabelBrushProperty =
         AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(LabelBrush));
+    public static readonly StyledProperty<IBrush?> WhiteKeyBrushProperty =
+        AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(WhiteKeyBrush));
+    public static readonly StyledProperty<IBrush?> BlackKeyBrushProperty =
+        AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(BlackKeyBrush));
     public static readonly StyledProperty<IBrush?> PlayheadBrushProperty =
         AvaloniaProperty.Register<PianoRoll, IBrush?>(nameof(PlayheadBrush));
     public static readonly StyledProperty<IBrush?> CursorBrushProperty =
@@ -52,6 +56,7 @@ public sealed class PianoRoll : RollBase
     {
         AffectsRender<PianoRoll>(BackgroundProperty, BlackKeyRowBrushProperty, ScaleRootBrushProperty, GridLineBrushProperty,
             BeatLineBrushProperty, BarLineBrushProperty, NoteBrushProperty, SelectedOutlineBrushProperty, LabelBrushProperty,
+            WhiteKeyBrushProperty, BlackKeyBrushProperty,
             PlayheadBrushProperty, CursorBrushProperty, RowHeightProperty);
         AffectsMeasure<PianoRoll>(RowHeightProperty);
         FocusableProperty.OverrideDefaultValue<PianoRoll>(true);
@@ -75,6 +80,9 @@ public sealed class PianoRoll : RollBase
     public IBrush? NoteBrush { get => GetValue(NoteBrushProperty); set => SetValue(NoteBrushProperty, value); }
     public IBrush? SelectedOutlineBrush { get => GetValue(SelectedOutlineBrushProperty); set => SetValue(SelectedOutlineBrushProperty, value); }
     public IBrush? LabelBrush { get => GetValue(LabelBrushProperty); set => SetValue(LabelBrushProperty, value); }
+    /// <summary>The keyboard drawn in the key column. Without these brushes the column only shows note names.</summary>
+    public IBrush? WhiteKeyBrush { get => GetValue(WhiteKeyBrushProperty); set => SetValue(WhiteKeyBrushProperty, value); }
+    public IBrush? BlackKeyBrush { get => GetValue(BlackKeyBrushProperty); set => SetValue(BlackKeyBrushProperty, value); }
     public IBrush? PlayheadBrush { get => GetValue(PlayheadBrushProperty); set => SetValue(PlayheadBrushProperty, value); }
     public IBrush? CursorBrush { get => GetValue(CursorBrushProperty); set => SetValue(CursorBrushProperty, value); }
 
@@ -114,12 +122,9 @@ public sealed class PianoRoll : RollBase
 
             bool isC = pitch % 12 == 0;
             context.DrawLine(isC ? beatPen : gridPen, new Point(0, y + RowHeight - 0.5), new Point(size.Width, y + RowHeight - 0.5));
-            if (isC || (useScale && Scales.IsRoot(model.Key, pitch) && RowHeight >= 11))
-            {
-                var label = Text(Pitch.Name(pitch), Math.Min(10, RowHeight - 2), LabelBrush);
-                context.DrawText(label, new Point(8, y + (RowHeight - label.Height) / 2));
-            }
         }
+
+        DrawKeys(context, model, useScale);
 
         // Columns: grid lines, beat lines, and strong bar lines between bars.
         double height = size.Height;
@@ -247,5 +252,37 @@ public sealed class PianoRoll : RollBase
             return;
         }
         base.OnPointerWheelChanged(e);
+    }
+
+    /// <summary>
+    /// The key column: a little piano keyboard (one row per key), with the C keys and the scale's key note named.
+    /// Clicking a key plays it (see the pointer handling).
+    /// </summary>
+    private void DrawKeys(DrawingContext context, PianoRollViewModel model, bool useScale)
+    {
+        double width = KeyWidth - 4;
+        var separator = new Pen(BlackKeyBrush ?? Brushes.Black, 1);
+        for (int pitch = HighestPitch; pitch >= LowestPitch; pitch--)
+        {
+            double y = RowTop(pitch);
+            bool black = Pitch.IsBlackKey(pitch);
+            if (WhiteKeyBrush is not null)
+            {
+                context.FillRectangle(WhiteKeyBrush, new Rect(0, y, width, RowHeight));
+                if (black && BlackKeyBrush is not null)
+                    context.DrawRectangle(BlackKeyBrush, null, new Rect(0, y + 1, width * 0.6, RowHeight - 2), 0, 2);
+                // A line between neighbouring white keys (E|F and B|C), and under every key.
+                context.DrawLine(separator, new Point(black ? width * 0.6 : 0, y + RowHeight - 0.5), new Point(width, y + RowHeight - 0.5));
+            }
+
+            bool named = pitch % 12 == 0 || (useScale && Scales.IsRoot(model.Key, pitch) && RowHeight >= 11);
+            if (named)
+            {
+                var label = Text(Pitch.Name(pitch), Math.Min(9, RowHeight - 2), WhiteKeyBrush is null ? LabelBrush : BlackKeyBrush,
+                    FontWeight.Bold);
+                double x = WhiteKeyBrush is null ? 8 : width - label.Width - 3;
+                context.DrawText(label, new Point(x, y + (RowHeight - label.Height) / 2));
+            }
+        }
     }
 }

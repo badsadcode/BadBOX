@@ -24,7 +24,7 @@ public sealed class VelocityLane : RollBase
 
     public VelocityLane()
     {
-        Height = 56;
+        Height = 48;
         Cursor = new Cursor(StandardCursorType.SizeNorthSouth);
     }
 
