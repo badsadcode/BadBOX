@@ -136,3 +136,123 @@ public class HumTests
         Assert.False(h.ViewModel.History.CanUndo);
     }
 }
+
+/// <summary>A microphone that "hears" a prepared recording.</summary>
+public sealed class FakeMicrophone(MonoAudio recording, bool works = true) : IMicrophone
+{
+    public bool IsRecording { get; private set; }
+    public float Level => IsRecording ? 0.3f : 0;
+    public double Seconds => IsRecording ? 1.5 : 0;
+    public int Starts { get; private set; }
+
+    public bool Start(out string error)
+    {
+        error = works ? "" : "No microphone found.";
+        if (!works)
+            return false;
+        Starts++;
+        IsRecording = true;
+        return true;
+    }
+
+    public MonoAudio Stop()
+    {
+        IsRecording = false;
+        return recording;
+    }
+
+    public void Dispose() { }
+}
+
+public class HumMicrophoneTests
+{
+    private static Note[] Bar(Harness h, int channel, int bar) => h.ViewModel.Song.Channels[channel].PatternAt(bar)?.Notes.ToArray() ?? [];
+
+    [AvaloniaFact]
+    public async Task Humming_along_with_the_song_fits_its_bars_with_latency_taken_off()
+    {
+        // The singer hums C4 heard at beat 2 of the loop: with 100 ms speaker lag (+20 ms mic), it's recorded at 0.62 s.
+        var microphone = new FakeMicrophone(HumTests.Sing(0, (60, 0.62, 0.25), (64, 1.12, 0.25)));
+        bool songWasPlaying = false;
+        var dialogs = new FakeDialogs
+        {
+            HumWindow = async hum =>
+            {
+                Assert.True(hum.PlaySongWhileHumming);
+                hum.StartRecording();
+                Assert.True(hum.IsRecording);
+                Assert.Contains("where the song started", hum.Target);
+                songWasPlaying = true;
+                await hum.StopRecordingAsync();
+                return true;
+            },
+        };
+        var h = new Harness(dialogs, microphone: microphone, latencySeconds: 0.1);
+        h.ViewModel.Tempo = 120;
+        h.ViewModel.SetLoop(2, 3);               // the song (and the humming) starts at bar 3
+        h.ViewModel.SelectCell(h.Cell(1, 2));    // Harmony bar 3: empty
+        h.ViewModel.Roll.SetCursor(200);         // ignored when humming along
+
+        await h.ViewModel.HumToNotesCommand.ExecuteAsync(null);
+
+        Assert.True(songWasPlaying);
+        Assert.False(h.ViewModel.IsPlaying);     // stopped with the recording
+        Assert.Equal([(60, 96), (64, 192)], Bar(h, 1, 2).OrderBy(n => n.Start).Select(n => (n.Pitch, n.Start)));
+    }
+
+    [AvaloniaFact]
+    public async Task Humming_without_the_song_starts_at_the_cursor()
+    {
+        var microphone = new FakeMicrophone(HumTests.Sing(0, (60, 0.0, 0.25)));
+        var dialogs = new FakeDialogs
+        {
+            HumWindow = async hum =>
+            {
+                hum.PlaySongWhileHumming = false;
+                hum.StartRecording();
+                await hum.StopRecordingAsync();
+                return true;
+            },
+        };
+        var h = new Harness(dialogs, microphone: microphone, latencySeconds: 0.1);
+        h.ViewModel.SelectCell(h.Cell(1, 1));    // Harmony bar 2: empty
+        h.ViewModel.Roll.SetCursor(96);
+
+        await h.ViewModel.HumToNotesCommand.ExecuteAsync(null);
+
+        Assert.False(h.ViewModel.IsPlaying);
+        Assert.Equal([(60, 96)], Bar(h, 1, 1).Select(n => (n.Pitch, n.Start)));
+    }
+
+    [AvaloniaFact]
+    public void No_microphone_says_so_in_the_window()
+    {
+        var hum = new HumViewModel(null, SongTemplates.Empty(), "Lead", microphone: new FakeMicrophone(new MonoAudio([], 44100), works: false));
+
+        hum.StartRecording();
+
+        Assert.False(hum.IsRecording);
+        Assert.Contains("No microphone", hum.Status);
+    }
+
+    [AvaloniaFact]
+    public async Task Closing_the_window_while_recording_stops_everything()
+    {
+        var microphone = new FakeMicrophone(HumTests.Sing(0, (60, 0.0, 0.25)));
+        var dialogs = new FakeDialogs
+        {
+            HumWindow = hum =>
+            {
+                hum.StartRecording();
+                return Task.FromResult(false); // window closed mid-recording
+            },
+        };
+        var h = new Harness(dialogs, microphone: microphone);
+
+        await h.ViewModel.HumToNotesCommand.ExecuteAsync(null);
+
+        Assert.False(microphone.IsRecording);
+        Assert.False(h.ViewModel.IsPlaying);
+        Assert.False(h.ViewModel.History.CanUndo);
+    }
+}

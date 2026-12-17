@@ -27,7 +27,24 @@
                Text="Hum, sing or whistle one melody (one note at a time). Clear syllables like &quot;da-da&quot; separate repeated notes best. The result is a draft: fix it in the piano roll afterwards." />
 
     <StackPanel Name="Sources" Orientation="Horizontal" Spacing="8">
-      <Button Command="{Binding LoadWavCommand}" IsEnabled="{Binding !IsBusy}">
+      <ToggleButton Name="RecordButton" IsChecked="{Binding IsRecording, Mode=OneWay}" Command="{Binding ToggleRecordingCommand}"
+                    IsVisible="{Binding HasMicrophone}" IsEnabled="{Binding !IsBusy}" MinWidth="120">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Panel Width="12" Height="12">
+            <Ellipse Fill="#FF4D5E" IsVisible="{Binding !IsRecording}" />
+            <Rectangle Fill="{DynamicResource BB.Accent.Foreground}" RadiusX="2" RadiusY="2" IsVisible="{Binding IsRecording}" />
+          </Panel>
+          <TextBlock Text="Record" IsVisible="{Binding !IsRecording}" VerticalAlignment="Center" />
+          <TextBlock Text="Stop" IsVisible="{Binding IsRecording}" VerticalAlignment="Center" />
+        </StackPanel>
+      </ToggleButton>
+      <Border Width="120" Height="8" CornerRadius="4" VerticalAlignment="Center" IsVisible="{Binding IsRecording}"
+              Background="{DynamicResource BB.Control.Hover}" ToolTip.Tip="Microphone level">
+        <Border HorizontalAlignment="Left" CornerRadius="4" Background="{DynamicResource BB.Accent}"
+                Width="{Binding MicLevel, Converter={x:Static controls:LevelToWidth.Instance}}" />
+      </Border>
+      <TextBlock Text="{Binding RecordingTime}" IsVisible="{Binding IsRecording}" VerticalAlignment="Center" FontWeight="SemiBold" />
+      <Button Command="{Binding LoadWavCommand}" IsEnabled="{Binding !IsBusy}" IsVisible="{Binding !IsRecording}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <controls:Icon Kind="open" />
           <TextBlock Text="Load a WAV recording…" VerticalAlignment="Center" />
@@ -52,6 +69,8 @@
       </CheckBox>
       <CheckBox IsChecked="{Binding CorrectTuning}" Content="Correct my tuning (if I'm a bit sharp or flat throughout)" />
       <CheckBox IsChecked="{Binding Quantize}" Content="Snap timing to the grid" />
+      <CheckBox IsChecked="{Binding PlaySongWhileHumming}" IsVisible="{Binding HasMicrophone}" IsEnabled="{Binding !IsRecording}"
+                Content="Play the song while I record (so my humming fits its bars)" />
     </StackPanel>
 
     <Grid ColumnDefinitions="*,Auto">

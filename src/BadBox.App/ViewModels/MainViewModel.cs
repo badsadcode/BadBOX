@@ -27,7 +27,7 @@ public sealed record GridOption(string Name, int PerBeat)
 /// 3. Edits that change the song's shape (channels, bars, loop) use <see cref="EditStructure"/>, which records
 ///    the whole shape before and after and rebuilds the grid.
 /// </remarks>
-public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHost, IDisposable
+public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHost, IHumHost, IDisposable
 {
     private static readonly TimeSpan QuickMerge = TimeSpan.FromSeconds(1.5);
 
@@ -42,9 +42,11 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     /// <param name="recent">Recent files list; null (tests) = not remembered.</param>
     /// <param name="midi">MIDI keyboard input; null = none.</param>
     public MainViewModel(AudioEngine engine, ThemeManager themes, IFileDialogs? dialogs, PresetStore? presets = null,
-        AutosaveStore? autosave = null, RecentFiles? recent = null, BadBox.Midi.IMidiKeyboard? midi = null)
+        AutosaveStore? autosave = null, RecentFiles? recent = null, BadBox.Midi.IMidiKeyboard? midi = null,
+        BadBox.Audio.Transcription.IMicrophone? microphone = null)
     {
         _midi = midi;
+        _microphone = microphone;
         if (midi is not null)
         {
             midi.NoteOn += OnMidiNoteOn;
@@ -724,12 +726,34 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
     {
         if (_dialogs is null || SelectedCell is not { } cell)
             return;
-        int start = Roll.CursorSongTick;
-        var hum = new HumViewModel(_dialogs, Song,
-            $"{cell.Row.Name}, from bar {start / Song.TicksPerBar + 1} (the cursor)");
-        if (await _dialogs.ShowHumToNotesAsync(hum) && hum.Result is { } result)
-            InsertHummedNotes(cell.Row.Channel, result.Notes, start, hum.Quantize);
+        var hum = new HumViewModel(_dialogs, Song, cell.Row.Name, Roll.CursorSongTick, _microphone, this);
+        bool insert = await _dialogs.ShowHumToNotesAsync(hum);
+        hum.Abandon(); // in case the window was closed mid-recording
+        if (insert && hum.Result is { } result)
+        {
+            // Humming along with the song: everything was heard (and so sung) a little late; move it back.
+            var notes = result.Notes.Select(n => n with { Start = Math.Max(0, n.Start - hum.TimeShiftSeconds) }).ToList();
+            InsertHummedNotes(cell.Row.Channel, notes, hum.StartTick, hum.Quantize);
+        }
     }
+
+    private readonly BadBox.Audio.Transcription.IMicrophone? _microphone;
+
+    int IHumHost.StartSongForHumming()
+    {
+        if (IsPlaying)
+            TogglePlay();
+        TogglePlay(); // starts at the loop start
+        return Song.LoopStart * Song.TicksPerBar;
+    }
+
+    void IHumHost.StopSong()
+    {
+        if (IsPlaying)
+            TogglePlay();
+    }
+
+    double IHumHost.OutputLatencySeconds => _engine.LatencySeconds;
 
     /// <summary>
     /// Puts transcribed notes into a channel, starting at a song position: seconds become ticks at the song's
@@ -1566,6 +1590,7 @@ public sealed partial class MainViewModel : ViewModelBase, IChannelHost, IRollHo
         _autosaveTimer?.Stop();
         _autosave?.DeleteOwn(); // closing normally (the save question has been answered): nothing to recover
         _midi?.Dispose();
+        _microphone?.Dispose();
         _themes.Changed -= OnThemeChanged;
         History.Changed -= OnHistoryChanged;
         _engine.Dispose();

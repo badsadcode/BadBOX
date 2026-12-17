@@ -289,3 +289,24 @@ public class WavReaderTests
         Assert.Contains("Unsupported", error.Message);
     }
 }
+
+public class MicrophoneTests
+{
+    [Fact]
+    public void Without_a_microphone_it_explains_instead_of_crashing()
+    {
+        using var microphone = new BadBox.Audio.OpenAL.OpenAlMicrophone();
+
+        bool started = microphone.Start(out string error);
+
+        if (started) // a machine with a microphone: just make sure stopping works
+        {
+            Assert.True(microphone.IsRecording);
+            Assert.Equal(BadBox.Audio.OpenAL.OpenAlMicrophone.SampleRate, microphone.Stop().SampleRate);
+            return;
+        }
+        Assert.False(microphone.IsRecording);
+        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Empty(microphone.Stop().Samples);
+    }
+}

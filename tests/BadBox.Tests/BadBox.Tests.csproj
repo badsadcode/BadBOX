@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\src\BadBox.Core\BadBox.Core.csproj" />
     <ProjectReference Include="..\..\src\BadBox.Audio\BadBox.Audio.csproj" />
     <ProjectReference Include="..\..\src\BadBox.Midi\BadBox.Midi.csproj" />
+    <ProjectReference Include="..\..\src\BadBox.Audio.OpenAL\BadBox.Audio.OpenAL.csproj" />
   </ItemGroup>
 
   <ItemGroup>

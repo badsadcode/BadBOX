@@ -47,7 +47,7 @@ foreach (var theme in app.Themes.All)
     var song = BadBox.Core.DemoSong.Create();
     song.Key = 9;
     song.Scale = BadBox.Core.ScaleType.Minor;
-    var hum = new HumViewModel(null, song, "Lead, from bar 1 (the cursor)");
+    var hum = new HumViewModel(null, song, "Lead", microphone: new BadBox.Audio.OpenAL.OpenAlMicrophone());
     int[] melody = [57, 60, 64, 62, 60, 59, 57, 64, 62, 60];
     const int rate = 44100;
     var samples = new float[(int)((0.2 + melody.Length * 0.35 + 0.3) * rate)];

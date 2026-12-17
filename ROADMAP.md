@@ -69,6 +69,15 @@ filter cuts the right frequencies, not that it sounds good.
 - [x] Autosave (every 30 s, to app data, never over your files) and crash recovery at the next start
 - [x] Recent files (arrow next to Open)
 
+## Hum to notes ✅
+
+- [x] Microphone (record, optionally while the song plays, latency taken off) or a WAV file
+- [x] YIN pitch tracking, notes split at pitch changes and syllable dips, tuning correction (up to ±50 cents),
+      snap to the song's scale (default when one is set), quantize, velocity from loudness
+- [x] Preview of the pitch curve and found notes; inserted as one undo step at the cursor, selected
+- [ ] Not possible here: chords or whole mixes (polyphonic transcription). One melody at a time.
+- [ ] Maybe later: a metronome click while recording when the song is still empty
+
 ## Phase 5: Later
 
 - [ ] Automation lanes (volume, filter, etc. changing over time)

@@ -1,10 +1,22 @@
 using BadBox.App.Services;
 using BadBox.Audio.Transcription;
 using BadBox.Core;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace BadBox.App.ViewModels;
+
+/// <summary>What the Hum window needs from the main window: playing the song along with the microphone.</summary>
+public interface IHumHost
+{
+    /// <summary>Starts the song from its loop start (for humming along). Returns the song tick it starts at.</summary>
+    int StartSongForHumming();
+    void StopSong();
+
+    /// <summary>How far the speakers lag the engine (hummed notes are shifted back by this).</summary>
+    double OutputLatencySeconds { get; }
+}
 
 /// <summary>
 /// The Hum to notes window: get a recording (a WAV file, or the microphone), find its notes, show them, and
@@ -13,30 +25,135 @@ namespace BadBox.App.ViewModels;
 /// </summary>
 public sealed partial class HumViewModel : ObservableObject
 {
+    // Mic recordings arrive a little late on top of the speaker lag (OpenAL hands over audio every ~20 ms).
+    private const double MicrophoneLatencySeconds = 0.02;
+
     private readonly IFileDialogs? _dialogs;
     private readonly Song _song;
+    private readonly string _channelName;
+    private readonly int _cursorTick;
+    private readonly IMicrophone? _microphone;
+    private readonly IHumHost? _host;
+    private readonly DispatcherTimer _meterTimer;
     private IReadOnlyList<PitchFrame> _frames = [];
+    private bool _songPlaying;
 
-    /// <param name="targetDescription">Where the notes will go, e.g. "Lead, from bar 3 (the cursor)".</param>
-    public HumViewModel(IFileDialogs? dialogs, Song song, string targetDescription)
+    /// <param name="channelName">The channel the notes will go into.</param>
+    /// <param name="cursorTick">Where notes go when not humming along with the song (the piano roll's cursor).</param>
+    public HumViewModel(IFileDialogs? dialogs, Song song, string channelName, int cursorTick = 0,
+        IMicrophone? microphone = null, IHumHost? host = null)
     {
         _dialogs = dialogs;
         _song = song;
-        Target = targetDescription;
+        _channelName = channelName;
+        _cursorTick = cursorTick;
+        _microphone = microphone;
+        _host = host;
+        _meterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => UpdateMeter());
+        StartTick = cursorTick;
         SnapToScale = song.Scale != ScaleType.Chromatic;
         ScaleName = song.Scale == ScaleType.Chromatic
             ? "no scale set (choose one under the piano roll)"
             : $"{Scales.KeyNames[song.Key]} {Scales.Name(song.Scale).ToLowerInvariant()}";
     }
 
-    public string Target { get; }
+    /// <summary>Where the notes will go, e.g. "Lead, from bar 3 (the cursor)".</summary>
+    public string Target => $"{_channelName}, from bar {StartTick / _song.TicksPerBar + 1} " +
+        (TimeShiftSeconds > 0 ? "(where the song started)" : "(the cursor)");
+
+    /// <summary>Song position the recording's time zero maps to.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Target))]
+    public partial int StartTick { get; private set; }
+
+    /// <summary>Seconds to move every note earlier (latency when humming along with the song), else 0.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Target))]
+    public partial double TimeShiftSeconds { get; private set; }
+
+    public bool HasMicrophone => _microphone is not null;
+
+    /// <summary>Play the song while recording, so the humming fits its bars.</summary>
+    [ObservableProperty] public partial bool PlaySongWhileHumming { get; set; } = true;
+
+    [ObservableProperty] public partial bool IsRecording { get; private set; }
+    [ObservableProperty] public partial double MicLevel { get; private set; }
+    [ObservableProperty] public partial string RecordingTime { get; private set; } = "";
+
+    /// <summary>Record button: starts, or stops and analyses.</summary>
+    [RelayCommand]
+    private async Task ToggleRecording()
+    {
+        if (IsRecording)
+            await StopRecordingAsync();
+        else
+            StartRecording();
+    }
+
+    public void StartRecording()
+    {
+        if (_microphone is null || IsRecording)
+            return;
+        if (!_microphone.Start(out string error))
+        {
+            Status = error;
+            return;
+        }
+        IsRecording = true;
+        _songPlaying = PlaySongWhileHumming && _host is not null;
+        if (_songPlaying)
+        {
+            StartTick = _host!.StartSongForHumming();
+            TimeShiftSeconds = _host.OutputLatencySeconds + MicrophoneLatencySeconds;
+        }
+        else
+        {
+            StartTick = _cursorTick;
+            TimeShiftSeconds = 0;
+        }
+        Status = _songPlaying ? "Recording: hum along with the song. Press Stop when done." : "Recording: hum now. Press Stop when done.";
+        _meterTimer.Start();
+    }
+
+    public async Task StopRecordingAsync()
+    {
+        if (!IsRecording || _microphone is null)
+            return;
+        var audio = _microphone.Stop();
+        if (_songPlaying)
+            _host!.StopSong();
+        _meterTimer.Stop();
+        IsRecording = false;
+        MicLevel = 0;
+        await AnalyseAsync(audio, "your humming");
+    }
+
+    private void UpdateMeter()
+    {
+        if (_microphone is null)
+            return;
+        MicLevel = _microphone.Level;
+        RecordingTime = TimeSpan.FromSeconds(_microphone.Seconds).ToString(@"m\:ss");
+    }
+
+    /// <summary>Closing the window while recording: stop cleanly, keep nothing.</summary>
+    public void Abandon()
+    {
+        if (!IsRecording)
+            return;
+        _microphone?.Stop();
+        if (_songPlaying)
+            _host?.StopSong();
+        _meterTimer.Stop();
+        IsRecording = false;
+    }
     public string ScaleName { get; }
     public bool CanSnapToScale => _song.Scale != ScaleType.Chromatic;
 
     /// <summary>The notes found with the current options; what gets inserted.</summary>
     [ObservableProperty] public partial Transcription? Result { get; private set; }
 
-    [ObservableProperty] public partial string Status { get; private set; } = "Load a recording of humming, singing or whistling.";
+    [ObservableProperty] public partial string Status { get; private set; } = "Record yourself, or load a recording of humming, singing or whistling.";
     [ObservableProperty] public partial bool IsBusy { get; private set; }
 
     [ObservableProperty] public partial bool SnapToScale { get; set; }
@@ -61,6 +178,8 @@ public sealed partial class HumViewModel : ObservableObject
             MonoAudio audio;
             await using (stream)
                 audio = WavReader.Read(stream);
+            StartTick = _cursorTick; // a file starts at the cursor
+            TimeShiftSeconds = 0;
             await AnalyseAsync(audio, "the recording");
         }
         catch (Exception ex)

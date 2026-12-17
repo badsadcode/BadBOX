@@ -43,11 +43,13 @@ public sealed class Harness
 {
     /// <param name="dialogs">File pickers and questions; null = none (the app then never asks).</param>
     public Harness(IFileDialogs? dialogs = null, AutosaveStore? autosave = null, RecentFiles? recent = null,
-        BadBox.Midi.IMidiKeyboard? midi = null, double latencySeconds = 0)
+        BadBox.Midi.IMidiKeyboard? midi = null, double latencySeconds = 0,
+        BadBox.Audio.Transcription.IMicrophone? microphone = null)
     {
         var app = (App)Application.Current!;
         Output = new CapturingOutput { LatencySeconds = latencySeconds };
-        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs, autosave: autosave, recent: recent, midi: midi);
+        ViewModel = new MainViewModel(new AudioEngine(Output), app.Themes, dialogs, autosave: autosave, recent: recent, midi: midi,
+            microphone: microphone);
         Window = new MainWindow { DataContext = ViewModel, Width = 1360, Height = 880 };
         TopLevelFinder.Last = Window;
         Window.Show();
