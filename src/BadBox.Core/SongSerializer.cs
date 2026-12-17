@@ -24,6 +24,17 @@ public static class SongSerializer
 
     public static Song FromJson(string json) => FromNode(JsonNode.Parse(json));
 
+    /// <summary>A single instrument as JSON: the user preset format.</summary>
+    public static string InstrumentToJson(Instrument instrument) => JsonSerializer.Serialize(instrument, Options);
+
+    public static Instrument InstrumentFromJson(string json)
+    {
+        var instrument = JsonSerializer.Deserialize<Instrument>(json, Options)
+            ?? throw new InvalidDataException("The file does not contain an instrument.");
+        instrument.Normalize();
+        return instrument;
+    }
+
     private static Song FromNode(JsonNode? node)
     {
         if (node is not JsonObject root)
@@ -34,6 +45,7 @@ public static class SongSerializer
             throw new InvalidDataException($"This song was saved by a newer version of BadBox (format {version}).");
         if (version < 2)
             MigrateV1ToV2(root);
+        // Version 2 → 3 only added fields with neutral defaults: nothing to convert.
 
         var song = root.Deserialize<Song>(Options) ?? throw new InvalidDataException("The file does not contain a song.");
         song.FormatVersion = Song.CurrentFormatVersion;

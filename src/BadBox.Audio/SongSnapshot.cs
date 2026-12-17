@@ -3,16 +3,6 @@ using BadBox.Core;
 
 namespace BadBox.Audio;
 
-/// <summary>An instrument's settings, frozen. Voices are built from these.</summary>
-public sealed record InstrumentSettings(
-    Waveform Waveform, double Attack, double Decay, double Sustain, double Release, double Volume, double Detune)
-{
-    public static InstrumentSettings From(Instrument instrument) => new(
-        instrument.Waveform,
-        instrument.Envelope.Attack, instrument.Envelope.Decay, instrument.Envelope.Sustain, instrument.Envelope.Release,
-        instrument.Volume, instrument.Detune);
-}
-
 /// <summary>One channel of a <see cref="SongSnapshot"/>.</summary>
 public sealed class ChannelSnapshot
 {
@@ -22,7 +12,8 @@ public sealed class ChannelSnapshot
 
     /// <summary>False when muted, or when another channel is soloed and this one isn't.</summary>
     public required bool Audible { get; init; }
-    public required InstrumentSettings Instrument { get; init; }
+    /// <summary>A private copy of the channel's instrument. Never modify it: the audio thread reads it without locks.</summary>
+    public required Instrument Instrument { get; init; }
 
     /// <summary>Index 0 is pattern number 1.</summary>
     public required ImmutableArray<Note>[] Patterns { get; init; }
@@ -44,7 +35,7 @@ public sealed class ChannelSnapshot
 /// Why: the UI edits the song all the time (adding channels, resizing the song…). If the audio thread
 /// read those live objects it could see half-finished edits and crash. Instead, after each edit the UI
 /// builds a snapshot and hands it over; the audio thread switches to it between blocks. Snapshots are
-/// cheap because note lists are already immutable and are shared, not copied.
+/// cheap: note lists are already immutable and are shared; instruments are small and are copied.
 /// </remarks>
 public sealed class SongSnapshot
 {
@@ -78,7 +69,7 @@ public sealed class SongSnapshot
                 Volume = (float)c.Volume,
                 Pan = (float)c.Pan,
                 Audible = !c.Muted && (!anySolo || c.Solo),
-                Instrument = InstrumentSettings.From(c.Instrument),
+                Instrument = c.Instrument.Clone(),
                 Patterns = [.. c.Patterns.Select(p => p.Notes)],
                 Sequence = (int[])c.Sequence.Clone(),
             })],

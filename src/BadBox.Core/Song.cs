@@ -8,8 +8,10 @@ public sealed class Song
     /// <summary>
     /// Bump this when the file format changes in a way that needs migration (see <see cref="SongSerializer"/>).
     /// 1: positions in grid steps. 2: positions in ticks; channel volume/pan/solo; loop; master volume.
+    /// 3: full instruments (FM, filter, unison, vibrato, glide, pitch envelope, effects). Only adds fields with
+    ///    neutral defaults, so version 2 files load as they are.
     /// </summary>
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     /// <summary>
     /// Timing resolution. 96 divides evenly by 2, 3, 4, 6, 8, 12, 16, 24 and 32, so every common grid
@@ -69,7 +71,7 @@ public sealed class Song
         {
             channel.Volume = Math.Clamp(channel.Volume, 0, 1);
             channel.Pan = Math.Clamp(channel.Pan, -1, 1);
-            channel.Instrument.Detune = Math.Clamp(channel.Instrument.Detune, -100, 100);
+            channel.Instrument.Normalize();
             if (channel.Sequence.Length != BarCount)
             {
                 var sequence = channel.Sequence;

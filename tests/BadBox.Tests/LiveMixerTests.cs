@@ -7,8 +7,8 @@ public class LiveMixerTests
 {
     private const int Rate = 44100;
 
-    private static InstrumentSettings Square(double release = 0.01, double volume = 0.8) =>
-        InstrumentSettings.From(new Instrument { Volume = volume, Envelope = new Envelope { Release = release } });
+    private static Instrument Square(double release = 0.01, double volume = 0.8) =>
+        new() { Volume = volume, Envelope = new Envelope { Release = release } };
 
     [Fact]
     public void Silent_when_nothing_is_playing()
@@ -62,6 +62,21 @@ public class LiveMixerTests
         mixer.Read(buffer);
 
         Assert.All(buffer, s => Assert.InRange(s, -1f, 1f));
+    }
+
+    [Fact]
+    public void Previews_are_heard_through_the_instruments_effects()
+    {
+        var instrument = Square();
+        instrument.Effects.Reverb = new ReverbSettings { Enabled = true, Size = 0.8, Mix = 0.5 };
+        var mixer = new LiveMixer(Rate);
+        var buffer = new float[Rate]; // 0.5 s stereo
+
+        mixer.Preview(instrument, 69, seconds: 0.05);
+        mixer.Read(buffer);
+
+        // The note is over after ~0.06 s; reverb keeps sounding well after that.
+        Assert.True(AudioTests.Peak(buffer.AsSpan(Rate / 2)) > 0.001f);
     }
 
     [Fact]

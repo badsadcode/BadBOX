@@ -45,7 +45,8 @@ public sealed class AudioEngine(IAudioOutput output) : IDisposable
     /// <summary>Plays one note through a channel's instrument, volume and pan (even if muted: it's an audition).</summary>
     public void Preview(Channel channel, int pitch, double seconds)
     {
-        _mixer.Preview(InstrumentSettings.From(channel.Instrument), pitch, seconds, (float)channel.Volume, (float)channel.Pan);
+        // A private copy: the audio thread reads it while the UI may keep editing the original.
+        _mixer.Preview(channel.Instrument.Clone(), pitch, seconds, (float)channel.Volume, (float)channel.Pan);
         EnsureRunning();
     }
 

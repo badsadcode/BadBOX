@@ -8,19 +8,20 @@ namespace BadBox.Audio;
 /// It runs all the time once started, producing silence when there is nothing to play.
 /// </summary>
 /// <remarks>
+/// Previews go through their own <see cref="ChannelProcessor"/>, so they're heard with the instrument's
+/// effects (a reverb pad previews with its reverb).
 /// Threading: the UI thread calls <see cref="Preview"/> and sets <see cref="Sequencer"/> and <see cref="MasterVolume"/>;
 /// the audio thread calls <see cref="Read"/>. Previews go through a lock-free queue and the sequencer is swapped as
 /// a whole reference, so the audio thread never waits on the UI.
 /// </remarks>
 public sealed class LiveMixer(int sampleRate) : ISampleSource
 {
-    private const int MaxPreviewVoices = 16;
+    private sealed record PreviewNote(Instrument Instrument, int Pitch, long LengthSamples, float Volume, float Pan);
 
-    private sealed record PreviewVoice(Voice Voice, float Left, float Right);
-
-    private readonly ConcurrentQueue<PreviewVoice> _incoming = new();
-    private readonly List<PreviewVoice> _previews = new(MaxPreviewVoices);
+    private readonly ConcurrentQueue<PreviewNote> _incoming = new();
+    private readonly ChannelProcessor _preview = new(id: -1, sampleRate);
     private readonly MasterBus _master = new(sampleRate);
+    private Instrument _previewInstrument = new();
     private volatile Sequencer? _sequencer;
     private volatile float _masterVolume = 0.8f;
 
@@ -39,12 +40,12 @@ public sealed class LiveMixer(int sampleRate) : ISampleSource
         set => _masterVolume = value;
     }
 
-    /// <summary>Plays a single note through a channel's instrument, volume and pan, e.g. when a note is drawn.</summary>
-    public void Preview(InstrumentSettings instrument, int pitch, double seconds, float volume = 0.8f, float pan = 0f)
+    /// <summary>Plays a single note through an instrument, volume and pan, e.g. when a note is drawn.</summary>
+    /// <param name="instrument">A frozen copy: it will be read on the audio thread.</param>
+    public void Preview(Instrument instrument, int pitch, double seconds, float volume = 0.8f, float pan = 0f)
     {
         long lengthSamples = (long)(Math.Max(0.02, seconds) * SampleRate);
-        var (left, right) = Panning.Gains(pan, volume);
-        _incoming.Enqueue(new PreviewVoice(new Voice(instrument, pitch, lengthSamples, SampleRate), left, right));
+        _incoming.Enqueue(new PreviewNote(instrument, pitch, lengthSamples, volume, pan));
     }
 
     public void Read(Span<float> stereo)
@@ -54,28 +55,16 @@ public sealed class LiveMixer(int sampleRate) : ISampleSource
         else
             stereo.Clear();
 
-        while (_incoming.TryDequeue(out var preview))
+        int frames = stereo.Length / 2;
+        _preview.BeginBlock(frames);
+        while (_incoming.TryDequeue(out var note))
         {
-            if (_previews.Count >= MaxPreviewVoices)
-                _previews.RemoveAt(0); // oldest preview makes room
-            _previews.Add(preview);
+            _previewInstrument = note.Instrument;
+            _preview.SetMix(note.Pan, note.Volume, snap: true);
+            _preview.NoteOn(note.Instrument, note.Pitch, note.LengthSamples);
         }
-
-        if (_previews.Count > 0)
-        {
-            for (int i = 0; i + 1 < stereo.Length; i += 2)
-            {
-                for (int v = _previews.Count - 1; v >= 0; v--)
-                {
-                    var preview = _previews[v];
-                    float sample = preview.Voice.Next();
-                    stereo[i] += sample * preview.Left;
-                    stereo[i + 1] += sample * preview.Right;
-                    if (preview.Voice.IsFinished)
-                        _previews.RemoveAt(v);
-                }
-            }
-        }
+        _preview.RenderVoices(0, frames);
+        _preview.FinishBlock(stereo, frames, _previewInstrument, tempo: 120);
 
         _master.Process(stereo, _masterVolume);
     }

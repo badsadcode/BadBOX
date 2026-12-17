@@ -3,32 +3,21 @@ using BadBox.Core;
 namespace BadBox.Audio;
 
 /// <summary>
-/// Plays a song: walks through it tick by tick, starts voices for notes, and mixes each channel
-/// into stereo with its volume and pan. Output is the channel mix only; <see cref="MasterBus"/> comes after.
+/// Plays a song: walks through it tick by tick, starts notes, and mixes each channel's processed stereo output.
+/// Output is the channel mix only; <see cref="MasterBus"/> comes after.
 /// </summary>
 /// <remarks>
 /// Runs on the audio thread and only ever reads immutable <see cref="SongSnapshot"/>s. The UI hands over a
 /// new snapshot with <see cref="Update"/> after every edit; it takes effect at the start of the next block.
-/// Channels are matched by <see cref="ChannelSnapshot.Id"/>, so notes keep ringing when channels move around.
+/// Channels are matched by <see cref="ChannelSnapshot.Id"/>, so notes and effect tails keep going when channels move.
+/// Each block is rendered in pieces split at tick boundaries, so notes start on the right sample, then
+/// every channel runs its effects over the whole block.
 /// </remarks>
 public sealed class Sequencer : ISampleSource
 {
-    private const int MaxVoicesPerChannel = 32;
-
-    /// <summary>Volume/pan changes glide over ~5 ms instead of jumping, which would click.</summary>
-    private const double SmoothingSeconds = 0.005;
-
-    private sealed class ChannelState(int id)
-    {
-        public readonly int Id = id;
-        public readonly List<Voice> Voices = new(MaxVoicesPerChannel);
-        public float GainLeft, GainRight, TargetLeft, TargetRight;
-    }
-
-    private readonly float _smoothing;
     private SongSnapshot _song;
     private SongSnapshot? _pending; // written by the UI thread, taken by the audio thread (Interlocked)
-    private ChannelState[] _channels = [];
+    private ChannelProcessor[] _channels = [];
     private long _tick;             // next tick to process, counted from the start of the song
     private double _samplesUntilTick;
     private volatile int _currentTick = -1;
@@ -38,7 +27,6 @@ public sealed class Sequencer : ISampleSource
     {
         SampleRate = sampleRate;
         Loop = loop;
-        _smoothing = (float)(1 - Math.Exp(-1.0 / (SmoothingSeconds * sampleRate)));
         _song = song;
         Apply(song, snapGains: true);
         _tick = loop ? (long)song.LoopStart * song.TicksPerBar : 0;
@@ -53,8 +41,8 @@ public sealed class Sequencer : ISampleSource
     /// <summary>Ticks per bar of the song being played (it may differ from the UI's song for a moment after an edit).</summary>
     public int TicksPerBar => Volatile.Read(ref _song).TicksPerBar;
 
-    /// <summary>True once a non-looping song has passed its end and every note has faded out.</summary>
-    public bool IsFinished => !Loop && _tick >= _song.TotalTicks && _channels.All(c => c.Voices.Count == 0);
+    /// <summary>True once a non-looping song has passed its end and every note and effect tail has died away.</summary>
+    public bool IsFinished => !Loop && _tick >= _song.TotalTicks && _channels.All(c => c.IsIdle);
 
     /// <summary>Hands over an edited song. Safe to call from any thread; heard from the next block.</summary>
     public void Update(SongSnapshot song) => Interlocked.Exchange(ref _pending, song);
@@ -64,63 +52,46 @@ public sealed class Sequencer : ISampleSource
         if (Interlocked.Exchange(ref _pending, null) is { } updated)
             Apply(updated, snapGains: false);
 
+        int frames = stereo.Length / 2;
+        stereo.Clear();
+        foreach (var channel in _channels)
+            channel.BeginBlock(frames);
+
         double samplesPerTick = _song.SamplesPerTick(SampleRate);
-        for (int i = 0; i + 1 < stereo.Length; i += 2)
+        int position = 0;
+        while (position < frames)
         {
             if (_samplesUntilTick <= 0)
             {
                 ProcessTick();
                 _samplesUntilTick += samplesPerTick;
             }
-            _samplesUntilTick--;
-
-            float left = 0f, right = 0f;
+            int run = Math.Min(frames - position, Math.Max(1, (int)Math.Ceiling(_samplesUntilTick)));
             foreach (var channel in _channels)
-            {
-                channel.GainLeft += (channel.TargetLeft - channel.GainLeft) * _smoothing;
-                channel.GainRight += (channel.TargetRight - channel.GainRight) * _smoothing;
-
-                var voices = channel.Voices;
-                if (voices.Count == 0)
-                    continue;
-                float mono = 0f;
-                for (int v = voices.Count - 1; v >= 0; v--)
-                {
-                    mono += voices[v].Next();
-                    if (voices[v].IsFinished)
-                        voices.RemoveAt(v);
-                }
-                left += mono * channel.GainLeft;
-                right += mono * channel.GainRight;
-            }
-            stereo[i] = left;
-            stereo[i + 1] = right;
+                channel.RenderVoices(position, run);
+            _samplesUntilTick -= run;
+            position += run;
         }
+
+        for (int c = 0; c < _channels.Length; c++)
+            _channels[c].FinishBlock(stereo, frames, _song.Channels[c].Instrument, _song.Tempo);
     }
 
-    /// <summary>Switches to a new snapshot, keeping the sounding voices of channels that still exist.</summary>
+    /// <summary>Switches to a new snapshot, keeping the voices and effect state of channels that still exist.</summary>
     private void Apply(SongSnapshot song, bool snapGains)
     {
         var old = _channels;
-        var states = new ChannelState[song.Channels.Length];
-        for (int i = 0; i < states.Length; i++)
+        var processors = new ChannelProcessor[song.Channels.Length];
+        for (int i = 0; i < processors.Length; i++)
         {
             var snapshot = song.Channels[i];
-            var state = Array.Find(old, c => c.Id == snapshot.Id);
-            bool isNew = state is null;
-            state ??= new ChannelState(snapshot.Id);
-
-            var (left, right) = Panning.Gains(snapshot.Pan, snapshot.Audible ? snapshot.Volume : 0f);
-            state.TargetLeft = left;
-            state.TargetRight = right;
-            if (snapGains || isNew)
-            {
-                state.GainLeft = left;
-                state.GainRight = right;
-            }
-            states[i] = state;
+            var processor = Array.Find(old, c => c.Id == snapshot.Id);
+            bool isNew = processor is null;
+            processor ??= new ChannelProcessor(snapshot.Id, SampleRate, seed: snapshot.Id);
+            processor.SetMix(snapshot.Pan, snapshot.Audible ? snapshot.Volume : 0f, snapGains || isNew);
+            processors[i] = processor;
         }
-        _channels = states;
+        _channels = processors;
         Volatile.Write(ref _song, song);
     }
 
@@ -137,7 +108,7 @@ public sealed class Sequencer : ISampleSource
         }
         else if (_tick >= song.TotalTicks)
         {
-            return; // finished; let ringing notes fade out
+            return; // finished; let ringing notes and effects fade out
         }
 
         int bar = (int)(_tick / ticksPerBar);
@@ -151,15 +122,11 @@ public sealed class Sequencer : ISampleSource
             var channel = song.Channels[c];
             if (!channel.Audible)
                 continue;
-            var voices = _channels[c].Voices;
             foreach (var note in channel.NotesAt(bar))
             {
                 // Notes past the end of the bar (e.g. after shortening the time signature) are kept but silent.
-                if (note.Start != tickInBar || note.Start >= ticksPerBar)
-                    continue;
-                if (voices.Count >= MaxVoicesPerChannel)
-                    voices.RemoveAt(0); // steal the oldest voice
-                voices.Add(new Voice(channel.Instrument, note.Pitch, (long)(note.Length * samplesPerTick), SampleRate));
+                if (note.Start == tickInBar && note.Start < ticksPerBar)
+                    _channels[c].NoteOn(channel.Instrument, note.Pitch, (long)(note.Length * samplesPerTick));
             }
         }
     }
